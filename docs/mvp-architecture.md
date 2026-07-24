@@ -200,7 +200,7 @@ Pipeline.run() -> RunSummary
 ### 6.3 Apple
 
 - 日本のTop Free 100 RSSを順位の正とする
-- iTunes Lookup APIで説明、カテゴリ、評価点、評価件数、更新日などを補完
+- iTunes Lookup APIは必ず`country=jp`を指定し、日本ストアの説明、カテゴリ、評価点、評価件数、更新日などを補完する
 - RSSまたは一部のLookup補完に失敗した場合は`partial`
 - AppleサイトやApp Store画面をスクレイピングしない
 - レビュー本文を取得しない
