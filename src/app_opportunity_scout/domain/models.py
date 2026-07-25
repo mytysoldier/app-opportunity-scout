@@ -1,9 +1,9 @@
 """Core data contracts independent from external services and settings."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 
 class MarketSourceName(StrEnum):
@@ -43,6 +43,13 @@ class MarketItem(BaseModel):
     rating_count: int | None = Field(default=None, ge=0)
     votes_count: int | None = Field(default=None, ge=0)
     comments_count: int | None = Field(default=None, ge=0)
+
+    @field_validator("observed_at")
+    @classmethod
+    def observed_at_must_be_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() != timedelta(0):
+            raise ValueError("observed_at must be UTC")
+        return value
 
     @property
     def key(self) -> str:

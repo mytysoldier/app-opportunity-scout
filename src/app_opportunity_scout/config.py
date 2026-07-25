@@ -29,16 +29,16 @@ def load_profile(path: Path) -> UserProfile:
     try:
         content = path.read_text(encoding="utf-8")
         loaded = yaml.safe_load(content)
-    except (OSError, yaml.YAMLError) as error:
-        raise ProfileConfigError(f"Unable to read profile at {path}") from error
+    except (OSError, yaml.YAMLError):
+        raise ProfileConfigError(f"Unable to read profile at {path}") from None
 
     if not isinstance(loaded, dict):
         raise ProfileConfigError("Profile must be a YAML mapping")
 
     try:
         return UserProfile.model_validate(loaded)
-    except ValidationError as error:
-        raise ProfileConfigError("Profile validation failed") from error
+    except ValidationError:
+        raise ProfileConfigError("Profile validation failed") from None
 
 
 def profile_as_mapping(profile: UserProfile) -> dict[str, Any]:

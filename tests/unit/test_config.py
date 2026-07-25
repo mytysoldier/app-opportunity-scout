@@ -31,6 +31,7 @@ api_key: secret-value
         load_profile(profile_path)
 
     assert "secret-value" not in str(error.value)
+    assert error.value.__cause__ is None
 
 
 def test_load_profile_hides_contents_when_file_cannot_be_read(tmp_path: Path) -> None:

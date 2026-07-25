@@ -3,6 +3,7 @@ from pathlib import Path
 from pytest import MonkeyPatch
 
 from app_opportunity_scout import __main__
+from app_opportunity_scout.config import ProfileConfigError
 
 
 def test_main_loads_default_profile(monkeypatch: MonkeyPatch) -> None:
@@ -19,7 +20,19 @@ def test_main_loads_default_profile(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr(__main__, "configure_logging", fake_configure_logging)
     monkeypatch.setattr(__main__, "load_profile", fake_load_profile)
 
-    __main__.main()
+    exit_code = __main__.main()
 
     assert configured
     assert loaded_paths == [Path("config/profile.yaml")]
+    assert exit_code == 0
+
+
+def test_main_returns_configuration_error_exit_code(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr(__main__, "configure_logging", lambda: None)
+
+    def raise_config_error(_: Path) -> None:
+        raise ProfileConfigError("Profile validation failed")
+
+    monkeypatch.setattr(__main__, "load_profile", raise_config_error)
+
+    assert __main__.main() == 2
