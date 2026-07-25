@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 
 class ProfileConfigError(ValueError):
@@ -20,7 +20,7 @@ class UserProfile(BaseModel):
     preferred_technologies: tuple[str, ...]
     interests: tuple[str, ...]
     excluded_domains: tuple[str, ...]
-    max_mvp_days: int = Field(ge=1)
+    max_mvp_days: StrictInt = Field(ge=1)
     existing_apps: tuple[str, ...]
 
 
@@ -29,7 +29,7 @@ def load_profile(path: Path) -> UserProfile:
     try:
         content = path.read_text(encoding="utf-8")
         loaded = yaml.safe_load(content)
-    except (OSError, yaml.YAMLError):
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
         raise ProfileConfigError(f"Unable to read profile at {path}") from None
 
     if not isinstance(loaded, dict):
