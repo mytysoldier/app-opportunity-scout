@@ -69,6 +69,8 @@ def test_fetch_normalizes_ranking_and_lookup_data() -> None:
 @respx.mock
 def test_fetch_limits_rss_entries_to_first_100() -> None:
     entries = [ranking_entry(str(index)) for index in range(101)]
+    for index, entry in enumerate(entries):
+        entry["name"] = f"RSS App {index}"
     respx.get(APPLE_TOP_FREE_URL).mock(
         return_value=httpx.Response(200, json={"feed": {"results": entries}})
     )
@@ -81,6 +83,27 @@ def test_fetch_limits_rss_entries_to_first_100() -> None:
     assert len(result.items) == 100
     assert result.items[-1].source_item_id == "99"
     assert result.items[-1].rank == 100
+
+
+@respx.mock
+def test_fetch_keeps_first_item_when_ranking_has_duplicate_id_or_title() -> None:
+    duplicate_id = ranking_entry("123")
+    duplicate_title = ranking_entry("456")
+    duplicate_title["name"] = "RSS App"
+    respx.get(APPLE_TOP_FREE_URL).mock(
+        return_value=httpx.Response(
+            200,
+            json={"feed": {"results": [ranking_entry("123"), duplicate_id, duplicate_title]}},
+        )
+    )
+    respx.get(APPLE_LOOKUP_URL).mock(
+        return_value=httpx.Response(200, json={"results": [lookup_entry()]})
+    )
+
+    result = AppleRankingSource(httpx.Client()).fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.SUCCESS
+    assert [(item.source_item_id, item.rank) for item in result.items] == [("123", 1)]
 
 
 @respx.mock
@@ -118,4 +141,29 @@ def test_fetch_returns_failed_result_for_invalid_rss_response() -> None:
     result = AppleRankingSource(httpx.Client()).fetch(FetchContext())
 
     assert result.status is SourceRunStatus.FAILED
+    assert result.error_code == ErrorCode.APPLE_INVALID_RESPONSE
+
+
+@respx.mock
+def test_fetch_returns_failed_result_when_rss_required_key_is_missing() -> None:
+    respx.get(APPLE_TOP_FREE_URL).mock(return_value=httpx.Response(200, json={"feed": {}}))
+
+    result = AppleRankingSource(httpx.Client()).fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.FAILED
+    assert result.error_code == ErrorCode.APPLE_INVALID_RESPONSE
+
+
+@respx.mock
+def test_fetch_returns_partial_result_when_ranking_entry_key_is_missing() -> None:
+    invalid_entry = ranking_entry()
+    del invalid_entry["id"]
+    respx.get(APPLE_TOP_FREE_URL).mock(
+        return_value=httpx.Response(200, json={"feed": {"results": [invalid_entry]}})
+    )
+
+    result = AppleRankingSource(httpx.Client()).fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.PARTIAL
+    assert result.items == ()
     assert result.error_code == ErrorCode.APPLE_INVALID_RESPONSE

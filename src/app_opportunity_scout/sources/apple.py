@@ -35,7 +35,7 @@ class AppleRankingSource:
                 status=SourceRunStatus.FAILED,
                 error_code=ErrorCode.APPLE_HTTP_ERROR,
             )
-        except (TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             return SourceResult(
                 source=MarketSourceName.APPLE,
                 status=SourceRunStatus.FAILED,
@@ -44,12 +44,18 @@ class AppleRankingSource:
 
         items: list[MarketItem] = []
         partial_error_code: ErrorCode | None = None
+        seen_item_ids: set[str] = set()
+        seen_titles: set[str] = set()
         for rank, entry in enumerate(ranking_entries[:100], start=1):
             try:
                 item_id, title, url, developer, categories = self._parse_ranking_entry(entry)
-            except (TypeError, ValueError):
+            except (KeyError, TypeError, ValueError):
                 partial_error_code = ErrorCode.APPLE_INVALID_RESPONSE
                 continue
+            if item_id in seen_item_ids or title in seen_titles:
+                continue
+            seen_item_ids.add(item_id)
+            seen_titles.add(title)
 
             try:
                 lookup = self._fetch_lookup(item_id)
@@ -80,7 +86,7 @@ class AppleRankingSource:
                         rank=rank,
                     )
                 )
-            except (TypeError, ValueError):
+            except (KeyError, TypeError, ValueError):
                 partial_error_code = ErrorCode.APPLE_INVALID_RESPONSE
                 items.append(
                     MarketItem(
