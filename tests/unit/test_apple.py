@@ -150,6 +150,19 @@ def test_fetch_returns_failed_result_for_invalid_rss_response() -> None:
 
 
 @respx.mock
+def test_fetch_returns_failed_result_for_empty_rss_feed() -> None:
+    respx.get(APPLE_TOP_FREE_URL).mock(
+        return_value=httpx.Response(200, json={"feed": {"results": []}})
+    )
+
+    result = AppleRankingSource(httpx.Client()).fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.FAILED
+    assert result.items == ()
+    assert result.error_code == ErrorCode.APPLE_INVALID_RESPONSE
+
+
+@respx.mock
 def test_fetch_returns_failed_result_when_rss_required_key_is_missing() -> None:
     respx.get(APPLE_TOP_FREE_URL).mock(return_value=httpx.Response(200, json={"feed": {}}))
 

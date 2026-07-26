@@ -128,8 +128,8 @@ class AppleRankingSource:
         response.raise_for_status()
         payload = response.json()
         entries = payload["feed"]["results"]
-        if not isinstance(entries, list):
-            raise ValueError("Apple RSS results must be a list")
+        if not isinstance(entries, list) or not entries:
+            raise ValueError("Apple RSS results must be a non-empty list")
         return entries
 
     def _fetch_lookups(self, item_ids: tuple[str, ...]) -> dict[str, dict[str, Any]]:
