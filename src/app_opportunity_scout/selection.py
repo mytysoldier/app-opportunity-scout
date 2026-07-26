@@ -21,6 +21,7 @@ class SelectionReason(StrEnum):
     SOURCE_SUPPLEMENT = "source_supplement"
     DUPLICATE_ID = "duplicate_id"
     DUPLICATE_TITLE = "duplicate_title"
+    MISSING_REQUIRED_DATA = "missing_required_data"
     EXCLUDED_DOMAIN = "excluded_domain"
     CATEGORY_LIMIT = "category_limit"
 
@@ -74,7 +75,13 @@ def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> Se
                 continue
             seen_ids.add(item.key)
             seen_titles.add(normalized_title)
-            if any(_normalize_text(category) in excluded_domains for category in item.categories):
+            categories = _normalized_categories(item)
+            if _has_missing_required_data(item, categories):
+                excluded.append(
+                    SelectionRecord(item_key=item.key, reason=SelectionReason.MISSING_REQUIRED_DATA)
+                )
+                continue
+            if any(category in excluded_domains for category in categories):
                 excluded.append(
                     SelectionRecord(item_key=item.key, reason=SelectionReason.EXCLUDED_DOMAIN)
                 )
@@ -91,7 +98,6 @@ def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> Se
     for source in MarketSourceName:
         taken, skipped = _take_items(
             remaining[source],
-            source=source,
             category_counts=category_counts[source],
             limit=MAX_ITEMS_PER_SOURCE,
         )
@@ -116,7 +122,6 @@ def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> Se
             continue
         taken, skipped = _take_items(
             remaining[source],
-            source=source,
             category_counts=category_counts[source],
             limit=min(shortage, MAX_ITEMS - len(selected_items)),
         )
@@ -143,8 +148,8 @@ def _sort_source_items(items: Iterable[MarketItem]) -> list[MarketItem]:
     source = source_items[0].source
     if source is MarketSourceName.APPLE:
         return sorted(
-            (item for item in source_items if item.rank is not None),
-            key=lambda item: (item.rank, item.source_item_id),
+            source_items,
+            key=lambda item: (item.rank is None, item.rank or 0, item.source_item_id),
         )
     return sorted(
         source_items,
@@ -160,7 +165,6 @@ def _sort_source_items(items: Iterable[MarketItem]) -> list[MarketItem]:
 def _take_items(
     items: Iterable[MarketItem],
     *,
-    source: MarketSourceName,
     category_counts: dict[str, int],
     limit: int,
 ) -> tuple[list[MarketItem], list[MarketItem]]:
@@ -169,7 +173,7 @@ def _take_items(
     for item in items:
         if len(taken) >= limit:
             break
-        categories = tuple(_normalize_text(category) for category in item.categories)
+        categories = _normalized_categories(item)
         if any(
             category_counts.get(category, 0) >= MAX_ITEMS_PER_CATEGORY for category in categories
         ):
@@ -195,6 +199,20 @@ def _other_source(source: MarketSourceName) -> MarketSourceName:
 
 def _normalize_text(value: str) -> str:
     return " ".join(value.casefold().split())
+
+
+def _normalized_categories(item: MarketItem) -> tuple[str, ...]:
+    return tuple(
+        dict.fromkeys(_normalize_text(category) for category in item.categories if category)
+    )
+
+
+def _has_missing_required_data(item: MarketItem, categories: tuple[str, ...]) -> bool:
+    if not categories:
+        return True
+    if item.source is MarketSourceName.APPLE:
+        return item.rank is None
+    return item.votes_count is None or item.comments_count is None or item.published_at is None
 
 
 def _published_at_sort_value(item: MarketItem) -> float:

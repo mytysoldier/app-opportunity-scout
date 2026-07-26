@@ -81,7 +81,13 @@ def test_selects_apple_by_rank_and_product_hunt_by_engagement() -> None:
 def test_selects_items_from_each_source_when_given_a_generator() -> None:
     source_items = (
         item(MarketSourceName.APPLE, "apple", rank=1),
-        item(MarketSourceName.PRODUCT_HUNT, "product-hunt", votes=1),
+        item(
+            MarketSourceName.PRODUCT_HUNT,
+            "product-hunt",
+            votes=1,
+            comments=0,
+            published_at=OBSERVED_AT,
+        ),
     )
 
     selected = select_market_items((market_item for market_item in source_items), profile())
@@ -97,7 +103,14 @@ def test_removes_duplicate_ids_and_titles_before_selection() -> None:
         (
             item(MarketSourceName.APPLE, "1", rank=1, title="Same title"),
             item(MarketSourceName.APPLE, "1", rank=2, title="Different title"),
-            item(MarketSourceName.PRODUCT_HUNT, "2", votes=1, title="  same TITLE  "),
+            item(
+                MarketSourceName.PRODUCT_HUNT,
+                "2",
+                votes=1,
+                comments=0,
+                published_at=OBSERVED_AT,
+                title="  same TITLE  ",
+            ),
         ),
         profile(),
     )
@@ -122,6 +135,24 @@ def test_excludes_configured_domains_from_categories() -> None:
     assert selected.excluded[0].reason is SelectionReason.EXCLUDED_DOMAIN
 
 
+def test_excludes_items_missing_required_categories_or_source_data() -> None:
+    selected = select_market_items(
+        (
+            item(MarketSourceName.APPLE, "no-category", rank=1, categories=()),
+            item(MarketSourceName.APPLE, "no-rank", rank=None),
+            item(MarketSourceName.PRODUCT_HUNT, "no-published-at", votes=1, comments=1),
+        ),
+        profile(),
+    )
+
+    assert selected.items == ()
+    assert [record.reason for record in selected.excluded] == [
+        SelectionReason.MISSING_REQUIRED_DATA,
+        SelectionReason.MISSING_REQUIRED_DATA,
+        SelectionReason.MISSING_REQUIRED_DATA,
+    ]
+
+
 def test_limits_each_source_category_to_five_items() -> None:
     selected = select_market_items(
         tuple(item(MarketSourceName.APPLE, str(index), rank=index) for index in range(1, 8)),
@@ -135,6 +166,24 @@ def test_limits_each_source_category_to_five_items() -> None:
     ]
 
 
+def test_counts_a_repeated_category_only_once_per_item() -> None:
+    selected = select_market_items(
+        tuple(
+            item(
+                MarketSourceName.APPLE,
+                str(index),
+                rank=index,
+                categories=("Games", " games "),
+            )
+            for index in range(1, 6)
+        ),
+        profile(),
+    )
+
+    assert len(selected.items) == 5
+    assert selected.excluded == ()
+
+
 def test_supplements_with_the_other_source_when_one_has_fewer_than_fifteen() -> None:
     apple_items = tuple(
         item(MarketSourceName.APPLE, f"apple-{index}", rank=index, categories=(f"a-{index}",))
@@ -145,6 +194,8 @@ def test_supplements_with_the_other_source_when_one_has_fewer_than_fifteen() -> 
             MarketSourceName.PRODUCT_HUNT,
             f"ph-{index}",
             votes=100 - index,
+            comments=0,
+            published_at=OBSERVED_AT,
             categories=(f"ph-{index}",),
         )
         for index in range(1, 26)
@@ -170,6 +221,8 @@ def test_never_selects_more_than_thirty_items() -> None:
             MarketSourceName.PRODUCT_HUNT,
             f"ph-{index}",
             votes=100 - index,
+            comments=0,
+            published_at=OBSERVED_AT,
             categories=(f"ph-{index}",),
         )
         for index in range(1, 31)
