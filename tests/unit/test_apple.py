@@ -29,6 +29,7 @@ def ranking_entry(item_id: str = "123") -> dict[str, object]:
 def lookup_entry() -> dict[str, object]:
     return {
         "trackName": "Lookup App",
+        "trackId": 123,
         "trackViewUrl": "https://apps.apple.com/jp/app/lookup-app/id123",
         "artistName": "Lookup Developer",
         "description": "App description",
@@ -74,7 +75,7 @@ def test_fetch_limits_rss_entries_to_first_100() -> None:
     respx.get(APPLE_TOP_FREE_URL).mock(
         return_value=httpx.Response(200, json={"feed": {"results": entries}})
     )
-    respx.get(APPLE_LOOKUP_URL).mock(
+    lookup_route = respx.get(APPLE_LOOKUP_URL).mock(
         return_value=httpx.Response(200, json={"results": [lookup_entry()]})
     )
 
@@ -83,6 +84,10 @@ def test_fetch_limits_rss_entries_to_first_100() -> None:
     assert len(result.items) == 100
     assert result.items[-1].source_item_id == "99"
     assert result.items[-1].rank == 100
+    assert lookup_route.call_count == 1
+    assert lookup_route.calls[0].request.url.params["id"] == ",".join(
+        str(index) for index in range(100)
+    )
 
 
 @respx.mock

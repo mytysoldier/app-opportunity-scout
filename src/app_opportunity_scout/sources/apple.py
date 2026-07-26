@@ -18,6 +18,7 @@ from app_opportunity_scout.sources.base import SourceFetchContext
 APPLE_TOP_FREE_URL = "https://rss.marketingtools.apple.com/api/v2/jp/apps/top-free/100/apps.json"
 APPLE_LOOKUP_URL = "https://itunes.apple.com/lookup"
 FALLBACK_SUMMARY = "Apple App Store ranking entry."
+LOOKUP_BATCH_SIZE = 100
 
 
 class AppleRankingSource:
@@ -42,10 +43,10 @@ class AppleRankingSource:
                 error_code=ErrorCode.APPLE_INVALID_RESPONSE,
             )
 
-        items: list[MarketItem] = []
         partial_error_code: ErrorCode | None = None
         seen_item_ids: set[str] = set()
         seen_titles: set[str] = set()
+        normalized_entries: list[tuple[int, str, str, HttpUrl, str | None, tuple[str, ...]]] = []
         for rank, entry in enumerate(ranking_entries[:100], start=1):
             try:
                 item_id, title, url, developer, categories = self._parse_ranking_entry(entry)
@@ -56,23 +57,22 @@ class AppleRankingSource:
                 continue
             seen_item_ids.add(item_id)
             seen_titles.add(title)
+            normalized_entries.append((rank, item_id, title, url, developer, categories))
 
-            try:
-                lookup = self._fetch_lookup(item_id)
-                items.append(
-                    self._to_market_item(
-                        lookup=lookup,
-                        item_id=item_id,
-                        title=title,
-                        url=url,
-                        developer=developer,
-                        categories=categories,
-                        rank=rank,
-                        observed_at=context.observed_at,
-                    )
-                )
-            except httpx.HTTPError:
-                partial_error_code = ErrorCode.APPLE_HTTP_ERROR
+        lookup_results: dict[str, dict[str, Any]] = {}
+        try:
+            lookup_results = self._fetch_lookups(tuple(entry[1] for entry in normalized_entries))
+        except httpx.HTTPError:
+            partial_error_code = ErrorCode.APPLE_HTTP_ERROR
+        except (KeyError, TypeError, ValueError):
+            partial_error_code = ErrorCode.APPLE_INVALID_RESPONSE
+
+        items: list[MarketItem] = []
+        for rank, item_id, title, url, developer, categories in normalized_entries:
+            lookup = lookup_results.get(item_id)
+            if lookup is None:
+                if partial_error_code is None:
+                    partial_error_code = ErrorCode.APPLE_INVALID_RESPONSE
                 items.append(
                     MarketItem(
                         source=MarketSourceName.APPLE,
@@ -84,6 +84,20 @@ class AppleRankingSource:
                         categories=categories,
                         developer=developer,
                         rank=rank,
+                    )
+                )
+                continue
+            try:
+                items.append(
+                    self._to_market_item(
+                        lookup=lookup,
+                        item_id=item_id,
+                        title=title,
+                        url=url,
+                        developer=developer,
+                        categories=categories,
+                        rank=rank,
+                        observed_at=context.observed_at,
                     )
                 )
             except (KeyError, TypeError, ValueError):
@@ -118,14 +132,31 @@ class AppleRankingSource:
             raise ValueError("Apple RSS results must be a list")
         return entries
 
-    def _fetch_lookup(self, item_id: str) -> dict[str, Any]:
-        response = self._client.get(APPLE_LOOKUP_URL, params={"id": item_id, "country": "jp"})
+    def _fetch_lookups(self, item_ids: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+        if not item_ids:
+            return {}
+        if len(item_ids) > LOOKUP_BATCH_SIZE:
+            raise ValueError("Apple lookup batch exceeds maximum size")
+
+        response = self._client.get(
+            APPLE_LOOKUP_URL,
+            params={"id": ",".join(item_ids), "country": "jp"},
+        )
         response.raise_for_status()
         payload = response.json()
         results = payload["results"]
-        if not isinstance(results, list) or not results or not isinstance(results[0], dict):
-            raise ValueError("Apple lookup result is missing")
-        return results[0]
+        if not isinstance(results, list):
+            raise ValueError("Apple lookup results must be a list")
+
+        normalized_results: dict[str, dict[str, Any]] = {}
+        for result in results:
+            if not isinstance(result, dict):
+                raise ValueError("Apple lookup result must be an object")
+            track_id = result["trackId"]
+            if not isinstance(track_id, (int, str)) or isinstance(track_id, bool):
+                raise ValueError("Apple lookup result has an invalid track ID")
+            normalized_results[str(track_id)] = result
+        return normalized_results
 
     @staticmethod
     def _parse_ranking_entry(
