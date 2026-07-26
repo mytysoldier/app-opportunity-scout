@@ -78,6 +78,20 @@ def test_selects_apple_by_rank_and_product_hunt_by_engagement() -> None:
     ]
 
 
+def test_selects_items_from_each_source_when_given_a_generator() -> None:
+    source_items = (
+        item(MarketSourceName.APPLE, "apple", rank=1),
+        item(MarketSourceName.PRODUCT_HUNT, "product-hunt", votes=1),
+    )
+
+    selected = select_market_items((market_item for market_item in source_items), profile())
+
+    assert [market_item.source_item_id for market_item in selected.items] == [
+        "apple",
+        "product-hunt",
+    ]
+
+
 def test_removes_duplicate_ids_and_titles_before_selection() -> None:
     selected = select_market_items(
         (

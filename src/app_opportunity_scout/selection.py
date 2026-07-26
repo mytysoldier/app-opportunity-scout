@@ -46,8 +46,9 @@ class SelectionResult(BaseModel):
 
 def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> SelectionResult:
     """Select at most 30 items using the MVP's deterministic source rules."""
+    all_items = tuple(items)
     ordered_by_source = {
-        source: _sort_source_items(item for item in items if item.source is source)
+        source: _sort_source_items(item for item in all_items if item.source is source)
         for source in MarketSourceName
     }
     excluded: list[SelectionRecord] = []
