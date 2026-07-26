@@ -18,10 +18,11 @@ from app_opportunity_scout.sources.base import SourceFetchContext
 
 PRODUCT_HUNT_GRAPHQL_URL = "https://api.producthunt.com/v2/api/graphql"
 PRODUCT_HUNT_MAX_POSTS = 50
+PRODUCT_HUNT_PAGE_SIZE = 20
 PRODUCT_HUNT_LOOKBACK_DAYS = 7
 PRODUCT_HUNT_POSTS_QUERY = """
-query RecentPosts($postedAfter: DateTime!) {
-  posts(first: 50, postedAfter: $postedAfter) {
+query RecentPosts($after: String, $first: Int!, $postedAfter: DateTime!) {
+  posts(after: $after, first: $first, postedAfter: $postedAfter) {
     edges {
       node {
         id
@@ -41,6 +42,7 @@ query RecentPosts($postedAfter: DateTime!) {
       }
     }
     pageInfo {
+      endCursor
       hasNextPage
     }
   }
@@ -102,22 +104,48 @@ class ProductHuntSource:
         )
 
     def _fetch_post_edges(self, observed_at: datetime) -> list[dict[str, Any]]:
-        response = self._client.post(
-            PRODUCT_HUNT_GRAPHQL_URL,
-            headers={"Authorization": f"Bearer {self._token}"},
-            json={
-                "query": PRODUCT_HUNT_POSTS_QUERY,
-                "variables": {"postedAfter": self._lookback_start(observed_at)},
-            },
-        )
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict) or payload.get("errors"):
-            raise ValueError("Product Hunt GraphQL response contains errors")
-        edges = payload["data"]["posts"]["edges"]
-        if not isinstance(edges, list):
-            raise ValueError("Product Hunt post edges must be a list")
-        return edges
+        edges: list[dict[str, Any]] = []
+        seen_cursors: set[str] = set()
+        cursor: str | None = None
+        posted_after = self._lookback_start(observed_at)
+
+        while len(edges) < PRODUCT_HUNT_MAX_POSTS:
+            response = self._client.post(
+                PRODUCT_HUNT_GRAPHQL_URL,
+                headers={"Authorization": f"Bearer {self._token}"},
+                json={
+                    "query": PRODUCT_HUNT_POSTS_QUERY,
+                    "variables": {
+                        "after": cursor,
+                        "first": min(PRODUCT_HUNT_PAGE_SIZE, PRODUCT_HUNT_MAX_POSTS - len(edges)),
+                        "postedAfter": posted_after,
+                    },
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict) or payload.get("errors"):
+                raise ValueError("Product Hunt GraphQL response contains errors")
+            posts = payload["data"]["posts"]
+            if not isinstance(posts, dict):
+                raise ValueError("Product Hunt posts must be an object")
+            page_edges = posts["edges"]
+            page_info = posts["pageInfo"]
+            if not isinstance(page_edges, list) or not isinstance(page_info, dict):
+                raise ValueError("Product Hunt posts response has an invalid page")
+            edges.extend(page_edges)
+
+            has_next_page = page_info["hasNextPage"]
+            if not isinstance(has_next_page, bool):
+                raise ValueError("Product Hunt page info has an invalid hasNextPage value")
+            if not has_next_page or len(edges) >= PRODUCT_HUNT_MAX_POSTS:
+                break
+            cursor = page_info["endCursor"]
+            if not isinstance(cursor, str) or not cursor or cursor in seen_cursors:
+                raise ValueError("Product Hunt page info has an invalid end cursor")
+            seen_cursors.add(cursor)
+
+        return edges[:PRODUCT_HUNT_MAX_POSTS]
 
     @staticmethod
     def _lookback_start(observed_at: datetime) -> str:

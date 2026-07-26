@@ -10,6 +10,7 @@ from app_opportunity_scout.errors import ErrorCode
 from app_opportunity_scout.sources.product_hunt import (
     PRODUCT_HUNT_GRAPHQL_URL,
     PRODUCT_HUNT_MAX_POSTS,
+    PRODUCT_HUNT_PAGE_SIZE,
     ProductHuntSource,
 )
 
@@ -31,12 +32,14 @@ def post_node(post_id: str = "post-1") -> dict[str, object]:
     }
 
 
-def response_for(*nodes: dict[str, object]) -> dict[str, object]:
+def response_for(
+    *nodes: dict[str, object], has_next_page: bool = False, end_cursor: str | None = None
+) -> dict[str, object]:
     return {
         "data": {
             "posts": {
                 "edges": [{"node": node} for node in nodes],
-                "pageInfo": {"hasNextPage": False},
+                "pageInfo": {"endCursor": end_cursor, "hasNextPage": has_next_page},
             }
         }
     }
@@ -64,6 +67,7 @@ def test_fetch_normalizes_recent_posts_and_sends_bearer_token() -> None:
     assert item.published_at == datetime(2026, 7, 22, 10, tzinfo=UTC)
     assert route.calls[0].request.headers["Authorization"] == "Bearer test-token"
     request_body = json.loads(route.calls[0].request.content)
+    assert request_body["variables"]["first"] == PRODUCT_HUNT_PAGE_SIZE
     assert request_body["variables"]["postedAfter"] == "2026-07-18T07:17:00Z"
 
 
@@ -81,6 +85,35 @@ def test_fetch_limits_normalized_posts_to_maximum() -> None:
     assert result.status is SourceRunStatus.SUCCESS
     assert len(result.items) == PRODUCT_HUNT_MAX_POSTS
     assert result.items[-1].source_item_id == "post-49"
+
+
+@respx.mock
+def test_fetch_paginates_in_pages_of_twenty_until_maximum() -> None:
+    pages: list[list[dict[str, object]]] = []
+    for start, count in ((0, 20), (20, 20), (40, 10)):
+        page = [post_node(f"post-{index}") for index in range(start, start + count)]
+        for index, node in enumerate(page, start=start):
+            node["name"] = f"Product {index}"
+        pages.append(page)
+    route = respx.post(PRODUCT_HUNT_GRAPHQL_URL).mock(
+        side_effect=[
+            httpx.Response(
+                200, json=response_for(*pages[0], has_next_page=True, end_cursor="page-1")
+            ),
+            httpx.Response(
+                200, json=response_for(*pages[1], has_next_page=True, end_cursor="page-2")
+            ),
+            httpx.Response(200, json=response_for(*pages[2])),
+        ]
+    )
+
+    result = ProductHuntSource(httpx.Client(), token="test-token").fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.SUCCESS
+    assert len(result.items) == PRODUCT_HUNT_MAX_POSTS
+    request_bodies = [json.loads(call.request.content) for call in route.calls]
+    assert [body["variables"]["first"] for body in request_bodies] == [20, 20, 10]
+    assert [body["variables"]["after"] for body in request_bodies] == [None, "page-1", "page-2"]
 
 
 @respx.mock
