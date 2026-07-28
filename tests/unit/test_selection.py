@@ -139,6 +139,7 @@ def test_excludes_items_missing_required_categories_or_source_data() -> None:
     selected = select_market_items(
         (
             item(MarketSourceName.APPLE, "no-category", rank=1, categories=()),
+            item(MarketSourceName.APPLE, "blank-category", rank=2, categories=("   ",)),
             item(MarketSourceName.APPLE, "no-rank", rank=None),
             item(MarketSourceName.PRODUCT_HUNT, "no-published-at", votes=1, comments=1),
         ),
@@ -150,7 +151,28 @@ def test_excludes_items_missing_required_categories_or_source_data() -> None:
         SelectionReason.MISSING_REQUIRED_DATA,
         SelectionReason.MISSING_REQUIRED_DATA,
         SelectionReason.MISSING_REQUIRED_DATA,
+        SelectionReason.MISSING_REQUIRED_DATA,
     ]
+
+
+def test_keeps_a_valid_item_when_an_earlier_title_match_is_invalid() -> None:
+    selected = select_market_items(
+        (
+            item(MarketSourceName.APPLE, "invalid", rank=None, title="Same title"),
+            item(
+                MarketSourceName.PRODUCT_HUNT,
+                "valid",
+                title="same TITLE",
+                votes=1,
+                comments=0,
+                published_at=OBSERVED_AT,
+            ),
+        ),
+        profile(),
+    )
+
+    assert [market_item.source_item_id for market_item in selected.items] == ["valid"]
+    assert selected.excluded[0].reason is SelectionReason.MISSING_REQUIRED_DATA
 
 
 def test_limits_each_source_category_to_five_items() -> None:

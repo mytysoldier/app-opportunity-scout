@@ -62,6 +62,12 @@ def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> Se
 
     for source in MarketSourceName:
         for item in ordered_by_source[source]:
+            categories = _normalized_categories(item)
+            if _has_missing_required_data(item, categories):
+                excluded.append(
+                    SelectionRecord(item_key=item.key, reason=SelectionReason.MISSING_REQUIRED_DATA)
+                )
+                continue
             normalized_title = _normalize_text(item.title)
             if item.key in seen_ids:
                 excluded.append(
@@ -75,12 +81,6 @@ def select_market_items(items: Iterable[MarketItem], profile: UserProfile) -> Se
                 continue
             seen_ids.add(item.key)
             seen_titles.add(normalized_title)
-            categories = _normalized_categories(item)
-            if _has_missing_required_data(item, categories):
-                excluded.append(
-                    SelectionRecord(item_key=item.key, reason=SelectionReason.MISSING_REQUIRED_DATA)
-                )
-                continue
             if any(category in excluded_domains for category in categories):
                 excluded.append(
                     SelectionRecord(item_key=item.key, reason=SelectionReason.EXCLUDED_DOMAIN)
@@ -203,7 +203,9 @@ def _normalize_text(value: str) -> str:
 
 def _normalized_categories(item: MarketItem) -> tuple[str, ...]:
     return tuple(
-        dict.fromkeys(_normalize_text(category) for category in item.categories if category)
+        dict.fromkeys(
+            normalized for category in item.categories if (normalized := _normalize_text(category))
+        )
     )
 
 
