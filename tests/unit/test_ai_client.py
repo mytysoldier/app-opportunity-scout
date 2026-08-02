@@ -87,6 +87,8 @@ class FakeResponses:
 
     def parse(self, **kwargs: object) -> object:
         self.calls.append(kwargs)
+        if callable(self._response):
+            return self._response()
         return self._response
 
 
@@ -202,6 +204,20 @@ def test_accepts_growth_score_when_an_evidence_item_has_known_growth() -> None:
 def test_rejects_duplicate_evidence_ids_in_structured_output() -> None:
     with pytest.raises(ValidationError, match="evidence_ids must be unique"):
         draft(evidence_ids=("apple:one", "apple:one"))
+
+
+def test_classifies_structured_output_validation_failure_as_invalid_response() -> None:
+    invalid_payload = draft().model_dump()
+    invalid_payload["evidence_ids"] = ("apple:one", "apple:one")
+    generator = CandidateGenerator(
+        OpenAISettings(api_key="test-key", model="test-model"),
+        client_factory=lambda _: FakeClient(lambda: CandidateDraft.model_validate(invalid_payload)),
+    )
+
+    with pytest.raises(CandidateGenerationError) as error:
+        generator.generate(profile(), (item("one"), item("two")), ())
+
+    assert error.value.error_code is ErrorCode.OPENAI_INVALID_RESPONSE
 
 
 def test_rejects_more_than_thirty_market_items_before_api_call() -> None:

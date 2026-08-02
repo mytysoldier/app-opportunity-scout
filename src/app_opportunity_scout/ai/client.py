@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app_opportunity_scout.ai.prompts import SYSTEM_PROMPT, build_candidate_input
 from app_opportunity_scout.ai.schemas import CandidateBatch, EvaluatedCandidate
@@ -119,6 +119,8 @@ class CandidateGenerator:
             )
         except CandidateGenerationError:
             raise
+        except ValidationError:
+            raise CandidateGenerationError(ErrorCode.OPENAI_INVALID_RESPONSE) from None
         except Exception:
             raise CandidateGenerationError(ErrorCode.OPENAI_REQUEST_FAILED) from None
 
