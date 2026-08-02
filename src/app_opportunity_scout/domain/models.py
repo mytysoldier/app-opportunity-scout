@@ -25,6 +25,14 @@ class RunOutcome(StrEnum):
     FAILED = "failed"
 
 
+class DuplicateDecision(StrEnum):
+    """Conservative result of comparing a candidate with existing records."""
+
+    DUPLICATE = "duplicate"
+    DISTINCT = "distinct"
+    UNCERTAIN = "uncertain"
+
+
 class GrowthState(StrEnum):
     """Whether a growth measure can be calculated from stored history."""
 

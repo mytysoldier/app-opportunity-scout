@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app_opportunity_scout.domain.models import DuplicateDecision
 from app_opportunity_scout.domain.scoring import (
     CandidateScores,
     CandidateScoreSummary,
@@ -58,3 +59,23 @@ class EvaluatedCandidate(BaseModel):
     draft: CandidateDraft
     score_summary: CandidateScoreSummary
     registration_minimum: RegistrationMinimum
+
+
+class SemanticDuplicateResult(BaseModel):
+    """One model assessment for an exact-ID-unmatched Scout candidate."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    candidate_id: str = Field(min_length=1)
+    decision: DuplicateDecision
+    confidence: float = Field(ge=0, le=1)
+    matching_page_url: str | None = None
+    reason: str = Field(min_length=1)
+
+
+class SemanticDuplicateBatch(BaseModel):
+    """Structured Output contract for the one semantic duplicate call."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    assessments: tuple[SemanticDuplicateResult, ...]
