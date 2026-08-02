@@ -102,6 +102,30 @@ def test_exact_scout_id_skips_semantic_openai_call() -> None:
     assert result[0].registration_allowed is False
 
 
+def test_marks_later_generated_candidate_with_same_scout_id_as_duplicate() -> None:
+    evaluated = candidate()
+    candidate_id = scout_candidate_id_for(evaluated)
+    response = SimpleNamespace(
+        status="completed",
+        output_parsed=SemanticDuplicateBatch(
+            assessments=(
+                SemanticDuplicateResult(
+                    candidate_id=candidate_id,
+                    decision=DuplicateDecision.DISTINCT,
+                    confidence=0.9,
+                    reason="No existing Notion match.",
+                ),
+            )
+        ),
+    )
+
+    result = assessor(response).assess((evaluated, evaluated), ())
+
+    assert len(result) == 2
+    assert [assessment.decision for assessment in result].count(DuplicateDecision.DUPLICATE) == 1
+    assert [assessment.decision for assessment in result].count(DuplicateDecision.DISTINCT) == 1
+
+
 def test_distinct_high_confidence_is_the_only_registration_safe_semantic_result() -> None:
     evaluated = candidate()
     candidate_id = scout_candidate_id_for(evaluated)

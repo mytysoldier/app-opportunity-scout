@@ -81,9 +81,23 @@ class DuplicateAssessor:
         existing_ids = {
             candidate.scout_candidate_id for candidate in existing if candidate.scout_candidate_id
         }
+        generated_ids: set[str] = set()
         assessments: list[DuplicateAssessment] = []
         unmatched: list[tuple[str, EvaluatedCandidate]] = []
         for candidate_id, candidate in identified:
+            if candidate_id in generated_ids:
+                assessments.append(
+                    DuplicateAssessment(
+                        candidate_id=candidate_id,
+                        decision=DuplicateDecision.DUPLICATE,
+                        confidence=1.0,
+                        reason=(
+                            "Scout candidate ID exactly matches an earlier candidate in this run."
+                        ),
+                    )
+                )
+                continue
+            generated_ids.add(candidate_id)
             if candidate_id in existing_ids:
                 match = next(item for item in existing if item.scout_candidate_id == candidate_id)
                 assessments.append(

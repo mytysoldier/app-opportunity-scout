@@ -87,6 +87,36 @@ def test_converts_notion_http_failures_to_safe_error_code() -> None:
     assert error.value.error_code is ErrorCode.NOTION_REQUEST_FAILED
 
 
+@respx.mock
+def test_rejects_repeated_notion_pagination_cursor() -> None:
+    respx.post(f"{NOTION_API_URL}/data-source/query").mock(
+        side_effect=[
+            httpx.Response(
+                200,
+                json={
+                    "results": [page("https://notion.so/one")],
+                    "has_more": True,
+                    "next_cursor": "same",
+                },
+            ),
+            httpx.Response(
+                200,
+                json={
+                    "results": [page("https://notion.so/two")],
+                    "has_more": True,
+                    "next_cursor": "same",
+                },
+            ),
+        ]
+    )
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    with pytest.raises(NotionCandidateRepositoryError) as error:
+        repository.list_all()
+
+    assert error.value.error_code is ErrorCode.NOTION_INVALID_RESPONSE
+
+
 def test_rejects_missing_notion_environment_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NOTION_TOKEN", raising=False)
     monkeypatch.setenv("NOTION_DATA_SOURCE_ID", "source")

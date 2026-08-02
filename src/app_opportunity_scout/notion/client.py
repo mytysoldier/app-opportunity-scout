@@ -45,6 +45,7 @@ class NotionCandidateRepository:
     def list_all(self) -> tuple[ExistingCandidate, ...]:
         results: list[ExistingCandidate] = []
         cursor: str | None = None
+        seen_cursors: set[str] = set()
         try:
             while True:
                 payload: dict[str, object] = {"page_size": 100}
@@ -64,8 +65,9 @@ class NotionCandidateRepository:
                 results.extend(_to_existing_candidate(page) for page in pages)
                 if not has_more:
                     return tuple(results)
-                if cursor is None:
-                    raise ValueError("Notion pagination cursor is missing")
+                if cursor is None or cursor in seen_cursors:
+                    raise ValueError("Notion pagination cursor is invalid")
+                seen_cursors.add(cursor)
         except httpx.HTTPError:
             raise NotionCandidateRepositoryError(ErrorCode.NOTION_REQUEST_FAILED) from None
         except (KeyError, TypeError, ValueError):
