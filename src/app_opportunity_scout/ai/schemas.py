@@ -1,5 +1,7 @@
 """Pydantic Structured Output contracts for candidate generation."""
 
+import unicodedata
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app_opportunity_scout.domain.models import DuplicateDecision
@@ -46,7 +48,7 @@ class CandidateDraft(BaseModel):
     @classmethod
     def candidate_key_must_not_contain_separator(cls, value: str) -> str:
         """Keep pipe-joined Scout ID components unambiguous."""
-        if "|" in value:
+        if "|" in unicodedata.normalize("NFKC", value):
             raise ValueError("candidate keys must not contain '|'")
         return value
 

@@ -132,9 +132,10 @@ def test_marks_later_generated_candidate_with_same_scout_id_as_duplicate() -> No
     ]
 
 
-def test_rejects_pipe_character_in_scout_candidate_key() -> None:
+@pytest.mark.parametrize("separator", ("|", "｜"))
+def test_rejects_pipe_character_in_scout_candidate_key(separator: str) -> None:
     invalid_payload = candidate().draft.model_dump()
-    invalid_payload["problem_key"] = "problem|with separator"
+    invalid_payload["problem_key"] = f"problem{separator}with separator"
 
     with pytest.raises(ValidationError, match="candidate keys must not contain"):
         CandidateDraft.model_validate(invalid_payload)
