@@ -17,8 +17,16 @@ def test_main_loads_default_profile(monkeypatch: MonkeyPatch) -> None:
     def fake_load_profile(path: Path) -> None:
         loaded_paths.append(path)
 
+    class FakePipeline:
+        def __init__(self, **_: object) -> None:
+            pass
+
+        def run(self) -> int:
+            return 0
+
     monkeypatch.setattr(__main__, "configure_logging", fake_configure_logging)
     monkeypatch.setattr(__main__, "load_profile", fake_load_profile)
+    monkeypatch.setattr(__main__, "WeeklyPipeline", FakePipeline)
 
     exit_code = __main__.main()
 
