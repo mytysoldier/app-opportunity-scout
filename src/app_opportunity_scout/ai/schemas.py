@@ -42,6 +42,14 @@ class CandidateDraft(BaseModel):
             raise ValueError("evidence_ids must be unique")
         return value
 
+    @field_validator("problem_key", "audience_key", "value_key")
+    @classmethod
+    def candidate_key_must_not_contain_separator(cls, value: str) -> str:
+        """Keep pipe-joined Scout ID components unambiguous."""
+        if "|" in value:
+            raise ValueError("candidate keys must not contain '|'")
+        return value
+
 
 class CandidateBatch(BaseModel):
     """The one-call Structured Output contract; it permits zero to five drafts."""

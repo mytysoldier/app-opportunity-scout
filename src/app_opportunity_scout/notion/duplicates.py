@@ -2,7 +2,7 @@
 
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from openai import OpenAI
 from pydantic import BaseModel, ValidationError
@@ -82,50 +82,47 @@ class DuplicateAssessor:
             candidate.scout_candidate_id for candidate in existing if candidate.scout_candidate_id
         }
         generated_ids: set[str] = set()
-        assessments: list[DuplicateAssessment] = []
-        unmatched: list[tuple[str, EvaluatedCandidate]] = []
-        for candidate_id, candidate in identified:
+        assessments: list[DuplicateAssessment | None] = [None] * len(identified)
+        unmatched: list[tuple[int, str, EvaluatedCandidate]] = []
+        for index, (candidate_id, candidate) in enumerate(identified):
             if candidate_id in generated_ids:
-                assessments.append(
-                    DuplicateAssessment(
-                        candidate_id=candidate_id,
-                        decision=DuplicateDecision.DUPLICATE,
-                        confidence=1.0,
-                        reason=(
-                            "Scout candidate ID exactly matches an earlier candidate in this run."
-                        ),
-                    )
+                assessments[index] = DuplicateAssessment(
+                    candidate_id=candidate_id,
+                    decision=DuplicateDecision.DUPLICATE,
+                    confidence=1.0,
+                    reason="Scout candidate ID exactly matches an earlier candidate in this run.",
                 )
                 continue
             generated_ids.add(candidate_id)
             if candidate_id in existing_ids:
                 match = next(item for item in existing if item.scout_candidate_id == candidate_id)
-                assessments.append(
-                    DuplicateAssessment(
-                        candidate_id=candidate_id,
-                        decision=DuplicateDecision.DUPLICATE,
-                        confidence=1.0,
-                        matching_page_url=match.page_url,
-                        reason="Scout candidate ID exactly matches an existing Notion page.",
-                    )
+                assessments[index] = DuplicateAssessment(
+                    candidate_id=candidate_id,
+                    decision=DuplicateDecision.DUPLICATE,
+                    confidence=1.0,
+                    matching_page_url=match.page_url,
+                    reason="Scout candidate ID exactly matches an existing Notion page.",
                 )
             else:
-                unmatched.append((candidate_id, candidate))
+                unmatched.append((index, candidate_id, candidate))
         if not unmatched:
-            return tuple(assessments)
+            return tuple(cast(DuplicateAssessment, assessment) for assessment in assessments)
 
-        semantic = _parsed_batch(self._request(unmatched, existing))
+        semantic_input = [(candidate_id, candidate) for _, candidate_id, candidate in unmatched]
+        semantic = _parsed_batch(self._request(semantic_input, existing))
         results = {assessment.candidate_id: assessment for assessment in semantic.assessments}
-        unmatched_ids = {candidate_id for candidate_id, _ in unmatched}
+        unmatched_ids = {candidate_id for _, candidate_id, _ in unmatched}
         if len(results) != len(semantic.assessments) or set(results) != unmatched_ids:
             raise DuplicateAssessmentError(ErrorCode.OPENAI_INVALID_RESPONSE)
         page_urls = {candidate.page_url for candidate in existing}
-        for candidate_id, _ in unmatched:
+        for index, candidate_id, _ in unmatched:
             result = results[candidate_id]
             if result.matching_page_url is not None and result.matching_page_url not in page_urls:
                 raise DuplicateAssessmentError(ErrorCode.OPENAI_INVALID_RESPONSE)
-            assessments.append(_to_assessment(result))
-        return tuple(assessments)
+            assessments[index] = _to_assessment(result)
+        if any(assessment is None for assessment in assessments):
+            raise DuplicateAssessmentError(ErrorCode.OPENAI_INVALID_RESPONSE)
+        return tuple(cast(DuplicateAssessment, assessment) for assessment in assessments)
 
     def _request(
         self,

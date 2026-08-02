@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from app_opportunity_scout.ai.client import OpenAISettings
 from app_opportunity_scout.ai.schemas import (
@@ -104,6 +105,9 @@ def test_exact_scout_id_skips_semantic_openai_call() -> None:
 
 def test_marks_later_generated_candidate_with_same_scout_id_as_duplicate() -> None:
     evaluated = candidate()
+    later_candidate = evaluated.model_copy(
+        update={"draft": evaluated.draft.model_copy(update={"title": "Later focused notes"})}
+    )
     candidate_id = scout_candidate_id_for(evaluated)
     response = SimpleNamespace(
         status="completed",
@@ -119,11 +123,21 @@ def test_marks_later_generated_candidate_with_same_scout_id_as_duplicate() -> No
         ),
     )
 
-    result = assessor(response).assess((evaluated, evaluated), ())
+    result = assessor(response).assess((evaluated, later_candidate), ())
 
     assert len(result) == 2
-    assert [assessment.decision for assessment in result].count(DuplicateDecision.DUPLICATE) == 1
-    assert [assessment.decision for assessment in result].count(DuplicateDecision.DISTINCT) == 1
+    assert [assessment.decision for assessment in result] == [
+        DuplicateDecision.DISTINCT,
+        DuplicateDecision.DUPLICATE,
+    ]
+
+
+def test_rejects_pipe_character_in_scout_candidate_key() -> None:
+    invalid_payload = candidate().draft.model_dump()
+    invalid_payload["problem_key"] = "problem|with separator"
+
+    with pytest.raises(ValidationError, match="candidate keys must not contain"):
+        CandidateDraft.model_validate(invalid_payload)
 
 
 def test_distinct_high_confidence_is_the_only_registration_safe_semantic_result() -> None:
