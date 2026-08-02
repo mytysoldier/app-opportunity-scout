@@ -19,17 +19,13 @@ def page(url: str, *, candidate_id: str | None = None) -> dict[str, object]:
         "url": url,
         "properties": {
             "名前": {"type": "title", "title": [{"plain_text": "Meeting decisions"}]},
-            "解決する課題": {
-                "type": "rich_text",
-                "rich_text": [{"plain_text": "Lost decisions"}],
-            },
-            "想定ユーザー": {
+            "対象": {
                 "type": "rich_text",
                 "rich_text": [{"plain_text": "Small teams"}],
             },
-            "主要価値": {
+            "概要": {
                 "type": "rich_text",
-                "rich_text": [{"plain_text": "Assigned notes"}],
+                "rich_text": [{"plain_text": "Turn notes into assigned decisions"}],
             },
             "Scout候補ID": {
                 "type": "rich_text",
@@ -73,6 +69,9 @@ def test_lists_all_notion_pages_including_manual_candidates() -> None:
     ]
     assert candidates[0].scout_candidate_id == "scout:v1:one"
     assert candidates[1].scout_candidate_id is None
+    assert candidates[0].target_user == "Small teams"
+    assert candidates[0].problem == "Turn notes into assigned decisions"
+    assert candidates[0].solution_summary == "Turn notes into assigned decisions"
     assert route.calls[0].request.headers["Notion-Version"] == NOTION_VERSION
     assert json.loads(route.calls[1].request.content)["start_cursor"] == "next"
 

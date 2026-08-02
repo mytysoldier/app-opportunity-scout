@@ -29,6 +29,8 @@ class FakeResponses:
         self._response = response
 
     def parse(self, **_: object) -> object:
+        if callable(self._response):
+            return self._response()
         return self._response
 
 
@@ -151,6 +153,26 @@ def test_ambiguous_or_low_confidence_results_are_not_registration_safe(
     result = assessor(response).assess((evaluated,), ())
 
     assert result[0].registration_allowed is False
+    expected_decision = decision if confidence >= 0.85 else DuplicateDecision.UNCERTAIN
+    assert result[0].decision is expected_decision
+
+
+def test_classifies_schema_invalid_semantic_output_as_invalid_response() -> None:
+    def invalid_response() -> object:
+        SemanticDuplicateResult.model_validate(
+            {
+                "candidate_id": "candidate",
+                "decision": "distinct",
+                "confidence": 1.1,
+                "reason": "Invalid confidence.",
+            }
+        )
+        raise AssertionError("Validation must fail")
+
+    with pytest.raises(DuplicateAssessmentError) as error:
+        assessor(invalid_response).assess((candidate(),), ())
+
+    assert error.value.error_code is ErrorCode.OPENAI_INVALID_RESPONSE
 
 
 def test_rejects_semantic_response_missing_a_candidate() -> None:

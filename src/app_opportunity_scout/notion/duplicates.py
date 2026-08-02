@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app_opportunity_scout.ai.client import OpenAISettings
 from app_opportunity_scout.ai.schemas import (
@@ -138,6 +138,8 @@ class DuplicateAssessor:
                 store=False,
                 truncation="disabled",
             )
+        except ValidationError:
+            raise DuplicateAssessmentError(ErrorCode.OPENAI_INVALID_RESPONSE) from None
         except Exception:
             raise DuplicateAssessmentError(ErrorCode.OPENAI_REQUEST_FAILED) from None
 
@@ -186,7 +188,7 @@ def _semantic_input(
 def _to_assessment(result: SemanticDuplicateResult) -> DuplicateAssessment:
     return DuplicateAssessment(
         candidate_id=result.candidate_id,
-        decision=result.decision,
+        decision=(result.decision if result.confidence >= 0.85 else DuplicateDecision.UNCERTAIN),
         confidence=result.confidence,
         matching_page_url=result.matching_page_url,
         reason=result.reason,

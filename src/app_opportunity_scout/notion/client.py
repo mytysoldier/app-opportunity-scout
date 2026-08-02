@@ -95,9 +95,9 @@ def _to_existing_candidate(page: dict[str, object]) -> ExistingCandidate:
     return ExistingCandidate(
         page_url=page_url,
         title=_title(properties),
-        problem=_plain_text(properties.get("解決する課題")),
-        target_user=_plain_text(properties.get("想定ユーザー")),
-        solution_summary=_plain_text(properties.get("主要価値")),
+        problem=_plain_text(properties.get("概要")),
+        target_user=_plain_text(properties.get("対象")),
+        solution_summary=_plain_text(properties.get("概要")),
         scout_candidate_id=_plain_text(properties.get("Scout候補ID")) or None,
     )
 
