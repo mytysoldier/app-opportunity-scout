@@ -65,7 +65,7 @@ class NotionCandidateRepository:
                 results.extend(_to_existing_candidate(page) for page in pages)
                 if not has_more:
                     return tuple(results)
-                if cursor is None or cursor in seen_cursors:
+                if not cursor or cursor in seen_cursors:
                     raise ValueError("Notion pagination cursor is invalid")
                 seen_cursors.add(cursor)
         except httpx.HTTPError:

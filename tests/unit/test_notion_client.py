@@ -117,6 +117,23 @@ def test_rejects_repeated_notion_pagination_cursor() -> None:
     assert error.value.error_code is ErrorCode.NOTION_INVALID_RESPONSE
 
 
+@respx.mock
+def test_rejects_empty_notion_pagination_cursor() -> None:
+    route = respx.post(f"{NOTION_API_URL}/data-source/query").mock(
+        return_value=httpx.Response(
+            200,
+            json={"results": [page("https://notion.so/one")], "has_more": True, "next_cursor": ""},
+        )
+    )
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    with pytest.raises(NotionCandidateRepositoryError) as error:
+        repository.list_all()
+
+    assert error.value.error_code is ErrorCode.NOTION_INVALID_RESPONSE
+    assert len(route.calls) == 1
+
+
 def test_rejects_missing_notion_environment_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NOTION_TOKEN", raising=False)
     monkeypatch.setenv("NOTION_DATA_SOURCE_ID", "source")
