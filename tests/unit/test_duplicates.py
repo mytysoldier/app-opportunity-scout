@@ -141,6 +141,14 @@ def test_rejects_pipe_character_in_scout_candidate_key(separator: str) -> None:
         CandidateDraft.model_validate(invalid_payload)
 
 
+def test_rejects_scout_candidate_key_that_normalizes_to_empty() -> None:
+    invalid_payload = candidate().draft.model_dump()
+    invalid_payload["problem_key"] = " \u3000\n "
+
+    with pytest.raises(ValidationError, match="candidate keys must not normalize to empty"):
+        CandidateDraft.model_validate(invalid_payload)
+
+
 def test_distinct_high_confidence_is_the_only_registration_safe_semantic_result() -> None:
     evaluated = candidate()
     candidate_id = scout_candidate_id_for(evaluated)

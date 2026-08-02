@@ -1,5 +1,6 @@
 """Pydantic Structured Output contracts for candidate generation."""
 
+import re
 import unicodedata
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -48,7 +49,10 @@ class CandidateDraft(BaseModel):
     @classmethod
     def candidate_key_must_not_contain_separator(cls, value: str) -> str:
         """Keep pipe-joined Scout ID components unambiguous."""
-        if "|" in unicodedata.normalize("NFKC", value):
+        normalized = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value)).strip()
+        if not normalized:
+            raise ValueError("candidate keys must not normalize to empty")
+        if "|" in normalized:
             raise ValueError("candidate keys must not contain '|'")
         return value
 
