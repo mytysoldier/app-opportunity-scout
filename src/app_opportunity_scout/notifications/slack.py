@@ -10,6 +10,7 @@ from app_opportunity_scout.domain.models import RunOutcome, RunSummary
 from app_opportunity_scout.errors import ErrorCode
 
 MAX_REGISTERED_CANDIDATES = 3
+MAX_NOTIFICATION_TITLE_LENGTH = 400
 _HTTP_URL = TypeAdapter(HttpUrl)
 
 
@@ -60,6 +61,7 @@ class SlackRunReport(BaseModel):
     uncertain_duplicate_count: int = Field(ge=0)
     insufficient_evidence_count: int = Field(ge=0)
     threshold_rejection_count: int = Field(ge=0)
+    registration_limit_count: int = Field(ge=0)
     registered_candidates: tuple[RegisteredCandidateNotification, ...] = ()
     actions_url: HttpUrl
     failed_stage: str | None = None
@@ -110,8 +112,9 @@ def build_slack_payload(report: SlackRunReport) -> dict[str, object]:
             {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(failure_lines)}}
         )
     if registration_lines:
-        blocks.append(
-            {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(registration_lines)}}
+        blocks.extend(
+            {"type": "section", "text": {"type": "mrkdwn", "text": line}}
+            for line in registration_lines
         )
     blocks.append(
         {
@@ -145,7 +148,8 @@ def _detail_lines(report: SlackRunReport) -> list[str]:
         f"生成: {report.generated_count}件 / 登録: {len(report.registered_candidates)}件",
         f"重複: {report.duplicate_count}件 / 要確認: {report.uncertain_duplicate_count}件"
         f" / 根拠不足: {report.insufficient_evidence_count}件"
-        f" / 基準未達: {report.threshold_rejection_count}件",
+        f" / 基準未達: {report.threshold_rejection_count}件"
+        f" / 登録上限: {report.registration_limit_count}件",
     ]
 
 
@@ -162,7 +166,14 @@ def _registration_lines(report: SlackRunReport) -> list[str]:
         raise ValueError("Slack notification cannot contain more than three registrations")
     return [
         "登録: "
-        f"*{escape(candidate.title)}*（{candidate.score:g}点） "
+        f"*{_notification_title(candidate.title)}*（{candidate.score:g}点） "
         f"<{candidate.notion_url}|Notion>"
         for candidate in report.registered_candidates
     ]
+
+
+def _notification_title(title: str) -> str:
+    """Keep external titles safe for Slack mrkdwn and a section text object."""
+    if len(title) > MAX_NOTIFICATION_TITLE_LENGTH:
+        title = f"{title[: MAX_NOTIFICATION_TITLE_LENGTH - 1]}…"
+    return escape(title, quote=False)

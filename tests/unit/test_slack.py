@@ -1,4 +1,5 @@
 import json
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -14,6 +15,7 @@ from app_opportunity_scout.domain.models import (
 )
 from app_opportunity_scout.errors import ErrorCode
 from app_opportunity_scout.notifications.slack import (
+    MAX_NOTIFICATION_TITLE_LENGTH,
     RegisteredCandidateNotification,
     SlackNotificationError,
     SlackNotifier,
@@ -48,6 +50,7 @@ def report(*, outcome: RunOutcome = RunOutcome.SUCCESS) -> SlackRunReport:
         uncertain_duplicate_count=1,
         insufficient_evidence_count=0,
         threshold_rejection_count=0,
+        registration_limit_count=0,
         registered_candidates=(
             RegisteredCandidateNotification(
                 title="Decision helper",
@@ -68,7 +71,7 @@ def test_builds_success_payload_with_fallback_and_actionable_blocks() -> None:
     assert "成功" in text
     assert "apple" in text
     assert "product_hunt" in text
-    assert "重複: 1件 / 要確認: 1件 / 根拠不足: 0件 / 基準未達: 0件" in text
+    assert "重複: 1件 / 要確認: 1件 / 根拠不足: 0件 / 基準未達: 0件 / 登録上限: 0件" in text
     assert "Decision helper" in text
     assert "https://notion.so/candidate" in text
     assert "https://github.com/example/repo/actions/runs/1" in text
@@ -110,6 +113,7 @@ def test_escapes_candidate_title_and_reports_threshold_rejections() -> None:
                 ),
             ),
             "threshold_rejection_count": 2,
+            "registration_limit_count": 1,
         }
     )
 
@@ -118,7 +122,38 @@ def test_escapes_candidate_title_and_reports_threshold_rejections() -> None:
     assert "<!here>" not in text
     assert "<@U123>" not in text
     assert "&lt;!here&gt; &amp; &lt;@U123&gt;" in text
-    assert "基準未達: 2件" in text
+    assert "基準未達: 2件 / 登録上限: 1件" in text
+
+
+def test_preserves_quotes_and_bounds_each_registered_candidate_block() -> None:
+    long_title = "<'&\"" * (MAX_NOTIFICATION_TITLE_LENGTH + 1)
+    base = report().model_copy(
+        update={
+            "registered_candidates": tuple(
+                RegisteredCandidateNotification(
+                    title=long_title,
+                    score=88,
+                    notion_url=URL.validate_python("https://notion.so/candidate"),
+                )
+                for _ in range(3)
+            )
+        }
+    )
+
+    payload = build_slack_payload(base)
+    blocks = cast(list[dict[str, Any]], payload["blocks"])
+    registration_blocks = [
+        block
+        for block in blocks
+        if isinstance(block, dict)
+        and isinstance(block.get("text"), dict)
+        and str(block["text"].get("text", "")).startswith("登録:")
+    ]
+
+    assert len(registration_blocks) == 3
+    assert all(len(str(block["text"]["text"])) < 3_000 for block in registration_blocks)
+    assert "&#x27;" not in str(payload)
+    assert "&quot;" not in str(payload)
 
 
 @pytest.mark.parametrize(
