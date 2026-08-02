@@ -19,6 +19,7 @@ from app_opportunity_scout.notion.client import (
 )
 from app_opportunity_scout.notion.duplicates import DuplicateAssessment
 from app_opportunity_scout.notion.registration import (
+    NOTION_RICH_TEXT_CONTENT_LIMIT,
     RegistrationRequest,
     create_page_payload,
     registration_candidates,
@@ -129,6 +130,32 @@ def test_maps_candidate_and_audit_details_without_human_only_properties() -> Non
     assert "Users connect their calendar." in content
     assert "80.0%" in content
     assert "https://github.com/example/repo/actions/runs/1" in content
+
+
+def test_splits_long_property_and_block_text_to_notion_limit() -> None:
+    long_text = "x" * (NOTION_RICH_TEXT_CONTENT_LIMIT + 1)
+    base_request = request()
+    long_request = base_request.model_copy(
+        update={
+            "candidate": base_request.candidate.model_copy(
+                update={
+                    "draft": base_request.candidate.draft.model_copy(
+                        update={"title": long_text, "assumptions": (long_text,)}
+                    )
+                }
+            )
+        }
+    )
+
+    payload = create_page_payload(long_request, "data-source")
+
+    title = payload["properties"]["名前"]["title"]
+    assert [len(fragment["text"]["content"]) for fragment in title] == [2_000, 1]
+    assumptions = payload["children"][6]["paragraph"]["rich_text"]
+    assert all(
+        len(fragment["text"]["content"]) <= NOTION_RICH_TEXT_CONTENT_LIMIT
+        for fragment in assumptions
+    )
 
 
 @respx.mock

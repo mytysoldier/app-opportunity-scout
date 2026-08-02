@@ -12,6 +12,7 @@ from app_opportunity_scout.notion.duplicates import DuplicateAssessment
 
 MAX_REGISTRATIONS_PER_RUN = 3
 SCOUT_SOURCE_NAME = "App Opportunity Scout"
+NOTION_RICH_TEXT_CONTENT_LIMIT = 2_000
 
 
 class RegistrationRequest(BaseModel):
@@ -126,11 +127,11 @@ def _page_children(request: RegistrationRequest) -> list[dict[str, Any]]:
 
 
 def _title(value: str) -> dict[str, Any]:
-    return {"title": [{"type": "text", "text": {"content": value}}]}
+    return {"title": _text(value)}
 
 
 def _rich_text(value: str) -> dict[str, Any]:
-    return {"rich_text": [{"type": "text", "text": {"content": value}}]}
+    return {"rich_text": _text(value)}
 
 
 def _heading(value: str) -> dict[str, Any]:
@@ -142,4 +143,8 @@ def _paragraph(value: str) -> dict[str, Any]:
 
 
 def _text(value: str) -> list[dict[str, Any]]:
-    return [{"type": "text", "text": {"content": value}}]
+    """Split content into Notion's maximum 2,000-character rich-text fragments."""
+    return [
+        {"type": "text", "text": {"content": value[index : index + NOTION_RICH_TEXT_CONTENT_LIMIT]}}
+        for index in range(0, len(value), NOTION_RICH_TEXT_CONTENT_LIMIT)
+    ]
