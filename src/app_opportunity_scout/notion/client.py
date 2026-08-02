@@ -18,7 +18,7 @@ from app_opportunity_scout.notion.registration import (
 
 NOTION_API_URL = "https://api.notion.com/v1/data_sources"
 NOTION_VERSION = "2026-03-11"
-NOTION_REQUEST_BODY_LIMIT_BYTES = 500 * 1024
+NOTION_REQUEST_BODY_LIMIT_BYTES = 500_000
 
 _SCOUT_PROPERTY_SCHEMA: dict[str, object] = {
     "登録元": {
@@ -31,6 +31,12 @@ _SCOUT_PROPERTY_SCHEMA: dict[str, object] = {
     },
     "Scout候補ID": {"rich_text": {}},
     "Scout総合点": {"number": {"format": "number"}},
+}
+
+_SCOUT_PROPERTY_TYPES = {
+    "登録元": "select",
+    "Scout候補ID": "rich_text",
+    "Scout総合点": "number",
 }
 
 
@@ -105,6 +111,7 @@ class NotionCandidateRepository:
             if not isinstance(data, dict) or not isinstance(data.get("properties"), dict):
                 raise ValueError("Notion data source schema is invalid")
             properties = data["properties"]
+            _validate_scout_property_types(properties)
             additions = {
                 name: definition
                 for name, definition in _SCOUT_PROPERTY_SCHEMA.items()
@@ -187,6 +194,16 @@ class NotionCandidateRepository:
 def _request_body_size(payload: dict[str, object]) -> int:
     """Measure the compact UTF-8 JSON body before it is sent to Notion."""
     return len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def _validate_scout_property_types(properties: dict[str, object]) -> None:
+    """Reject same-name properties that would make registration filters invalid."""
+    for name, expected_type in _SCOUT_PROPERTY_TYPES.items():
+        existing = properties.get(name)
+        if existing is None:
+            continue
+        if not isinstance(existing, dict) or existing.get("type") != expected_type:
+            raise ValueError(f"Notion property {name} has an incompatible type")
 
 
 def _parse_page(payload: object) -> tuple[list[dict[str, object]], bool, str | None]:

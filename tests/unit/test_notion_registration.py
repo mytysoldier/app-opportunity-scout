@@ -16,6 +16,7 @@ from app_opportunity_scout.domain.scoring import (
 from app_opportunity_scout.errors import ErrorCode
 from app_opportunity_scout.notion.client import (
     NOTION_API_URL,
+    NOTION_REQUEST_BODY_LIMIT_BYTES,
     NotionCandidateRepository,
     NotionCandidateRepositoryError,
     NotionSettings,
@@ -237,11 +238,18 @@ def test_rejects_oversized_utf8_create_request_before_posting() -> None:
     assert not create_route.called
 
 
+def test_uses_notion_decimal_500_kilobyte_request_limit() -> None:
+    assert NOTION_REQUEST_BODY_LIMIT_BYTES == 500_000
+
+
 @respx.mock
 def test_adds_only_missing_scout_schema_properties() -> None:
     data_source_url = f"{NOTION_API_URL}/data-source"
     respx.get(data_source_url).mock(
-        return_value=httpx.Response(200, json={"properties": {"Scout候補ID": {}}})
+        return_value=httpx.Response(
+            200,
+            json={"properties": {"Scout候補ID": {"type": "rich_text"}}},
+        )
     )
     patch_route = respx.patch(data_source_url).mock(return_value=httpx.Response(200, json={}))
     repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
@@ -251,6 +259,25 @@ def test_adds_only_missing_scout_schema_properties() -> None:
     additions = json.loads(patch_route.calls[0].request.content)["properties"]
     assert set(additions) == {"登録元", "Scout総合点"}
     assert additions["登録元"]["select"]["options"][0]["name"] == "App Opportunity Scout"
+
+
+@respx.mock
+def test_rejects_existing_scout_property_with_incompatible_type() -> None:
+    data_source_url = f"{NOTION_API_URL}/data-source"
+    respx.get(data_source_url).mock(
+        return_value=httpx.Response(
+            200,
+            json={"properties": {"Scout候補ID": {"type": "number"}}},
+        )
+    )
+    patch_route = respx.patch(data_source_url).mock()
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    with pytest.raises(NotionCandidateRepositoryError) as error:
+        repository.ensure_scout_properties()
+
+    assert error.value.error_code is ErrorCode.NOTION_INVALID_RESPONSE
+    assert not patch_route.called
 
 
 @respx.mock
