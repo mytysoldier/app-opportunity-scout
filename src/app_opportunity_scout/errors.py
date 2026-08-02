@@ -11,3 +11,6 @@ class ErrorCode(StrEnum):
     PRODUCT_HUNT_HTTP_ERROR = "product_hunt_http_error"
     PRODUCT_HUNT_INVALID_RESPONSE = "product_hunt_invalid_response"
     PRODUCT_HUNT_TOKEN_MISSING = "product_hunt_token_missing"
+    OPENAI_SETTINGS_INVALID = "openai_settings_invalid"
+    OPENAI_REQUEST_FAILED = "openai_request_failed"
+    OPENAI_INVALID_RESPONSE = "openai_invalid_response"
