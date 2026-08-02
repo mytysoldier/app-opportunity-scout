@@ -1,0 +1,145 @@
+"""Create eligible Scout candidates in Notion without modifying existing pages."""
+
+from collections.abc import Iterable
+from datetime import date
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, HttpUrl
+
+from app_opportunity_scout.ai.schemas import EvaluatedCandidate
+from app_opportunity_scout.domain.models import MarketItem
+from app_opportunity_scout.notion.duplicates import DuplicateAssessment
+
+MAX_REGISTRATIONS_PER_RUN = 3
+SCOUT_SOURCE_NAME = "App Opportunity Scout"
+
+
+class RegistrationRequest(BaseModel):
+    """Everything needed to create one auditable Notion candidate page."""
+
+    model_config = ConfigDict(frozen=True)
+
+    candidate: EvaluatedCandidate
+    duplicate_assessment: DuplicateAssessment
+    evidence: tuple[MarketItem, ...]
+    actions_url: HttpUrl
+    registered_on: date
+
+
+class CreatedCandidate(BaseModel):
+    """The minimal result required by the pipeline and notification stages."""
+
+    model_config = ConfigDict(frozen=True)
+
+    candidate_id: str
+    page_url: HttpUrl
+
+
+def registration_candidates(
+    requests: Iterable[RegistrationRequest],
+) -> tuple[RegistrationRequest, ...]:
+    """Apply the registration and conservative-duplicate gates in a stable order."""
+    eligible = [
+        request
+        for request in requests
+        if request.candidate.registration_minimum.passes
+        and request.duplicate_assessment.registration_allowed
+    ]
+    return tuple(
+        sorted(
+            eligible,
+            key=lambda request: (
+                -request.candidate.score_summary.total_score,
+                request.duplicate_assessment.candidate_id,
+            ),
+        )[:MAX_REGISTRATIONS_PER_RUN]
+    )
+
+
+def create_page_payload(request: RegistrationRequest, data_source_id: str) -> dict[str, Any]:
+    """Map a selected candidate to the agreed Notion properties and page blocks."""
+    draft = request.candidate.draft
+    scores = draft.scores
+    assessment = request.duplicate_assessment
+    properties: dict[str, Any] = {
+        "名前": _title(draft.title),
+        "ステータス": {"status": {"name": "未着手"}},
+        "登録元": {"select": {"name": SCOUT_SOURCE_NAME}},
+        "Scout候補ID": _rich_text(assessment.candidate_id),
+        "Scout総合点": {"number": request.candidate.score_summary.total_score},
+        "登録日": {"date": {"start": request.registered_on.isoformat()}},
+        "市場需要": {"number": scores.market_demand},
+        "成長性・トレンド": {"number": scores.growth_trend},
+        "差別化余地": {"number": scores.differentiation},
+        "自分利用": {"number": scores.personal_use},
+        "開発速度": {"number": scores.development_speed},
+        "学習・発信価値": {"number": scores.learning_and_sharing},
+        "収益化評価": {"number": draft.monetization_score},
+        "収益化案": _rich_text(draft.monetization_idea),
+        "AI活用度": {"number": draft.ai_usage_score},
+        "AI活用案": _rich_text(draft.ai_usage_idea),
+        "対象": _rich_text(draft.target_user),
+        "概要": _rich_text(draft.solution_summary),
+        "次アクション": _rich_text("候補の課題と根拠を確認し、MVPの検証方針を決める。"),
+    }
+    return {
+        "parent": {"type": "data_source_id", "data_source_id": data_source_id},
+        "properties": properties,
+        "children": _page_children(request),
+    }
+
+
+def _page_children(request: RegistrationRequest) -> list[dict[str, Any]]:
+    draft = request.candidate.draft
+    assessment = request.duplicate_assessment
+    evidence = (
+        "\n".join(
+            f"- {item.title}: {item.url}"
+            for item in request.evidence
+            if item.key in draft.evidence_ids
+        )
+        or "- 根拠データなし"
+    )
+    assumptions = "\n".join(f"- {assumption}" for assumption in draft.assumptions) or "- なし"
+    growth_score = draft.scores.growth_trend
+    growth_text = str(growth_score) if growth_score is not None else "不明"
+    match_text = (
+        f"\n一致候補: {assessment.matching_page_url}" if assessment.matching_page_url else ""
+    )
+    return [
+        _heading("Scout評価"),
+        _paragraph(f"成長性・トレンド: {growth_text}"),
+        _paragraph(f"差別化余地: {draft.scores.differentiation}/10"),
+        _heading("市場根拠"),
+        _paragraph(evidence),
+        _heading("仮定"),
+        _paragraph(assumptions),
+        _heading("データ充足率"),
+        _paragraph(f"{request.candidate.score_summary.data_completeness:.1f}%"),
+        _heading("重複判定"),
+        _paragraph(
+            f"{assessment.decision} ({assessment.confidence:.2f}): {assessment.reason}" + match_text
+        ),
+        _heading("GitHub Actions"),
+        _paragraph(str(request.actions_url)),
+    ]
+
+
+def _title(value: str) -> dict[str, Any]:
+    return {"title": [{"type": "text", "text": {"content": value}}]}
+
+
+def _rich_text(value: str) -> dict[str, Any]:
+    return {"rich_text": [{"type": "text", "text": {"content": value}}]}
+
+
+def _heading(value: str) -> dict[str, Any]:
+    return {"object": "block", "type": "heading_2", "heading_2": {"rich_text": _text(value)}}
+
+
+def _paragraph(value: str) -> dict[str, Any]:
+    return {"object": "block", "type": "paragraph", "paragraph": {"rich_text": _text(value)}}
+
+
+def _text(value: str) -> list[dict[str, Any]]:
+    return [{"type": "text", "text": {"content": value}}]

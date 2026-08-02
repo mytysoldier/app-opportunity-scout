@@ -1,0 +1,169 @@
+import json
+from datetime import UTC, date, datetime
+
+import httpx
+import respx
+from pydantic import HttpUrl, TypeAdapter
+
+from app_opportunity_scout.ai.schemas import CandidateDraft, EvaluatedCandidate
+from app_opportunity_scout.domain.models import DuplicateDecision, MarketItem, MarketSourceName
+from app_opportunity_scout.domain.scoring import (
+    CandidateScores,
+    CandidateScoreSummary,
+    RegistrationMinimum,
+)
+from app_opportunity_scout.notion.client import (
+    NOTION_API_URL,
+    NotionCandidateRepository,
+    NotionSettings,
+)
+from app_opportunity_scout.notion.duplicates import DuplicateAssessment
+from app_opportunity_scout.notion.registration import (
+    RegistrationRequest,
+    create_page_payload,
+    registration_candidates,
+)
+
+URL = TypeAdapter(HttpUrl)
+
+
+def request(
+    candidate_id: str = "scout:v1:one", *, score: float = 85, passes: bool = True
+) -> RegistrationRequest:
+    draft = CandidateDraft(
+        title="Meeting decisions",
+        problem="Teams lose decisions made in meetings",
+        target_user="Small teams",
+        solution_summary="Turn notes into assigned decisions",
+        problem_key="meeting decisions",
+        audience_key="small teams",
+        value_key="assigned decisions",
+        recommended_platform="web",
+        recommended_technologies=("python",),
+        mvp_days=7,
+        evidence_ids=("apple:1",),
+        confidence=0.9,
+        scores=CandidateScores(
+            market_demand=9,
+            growth_trend=None,
+            differentiation=8,
+            personal_use=8,
+            development_speed=8,
+            learning_and_sharing=8,
+        ),
+        monetization_score=7,
+        monetization_idea="Team subscription",
+        ai_usage_score=6,
+        ai_usage_idea="Summarize meeting notes",
+        assumptions=("Users connect their calendar.",),
+    )
+    return RegistrationRequest(
+        candidate=EvaluatedCandidate(
+            draft=draft,
+            score_summary=CandidateScoreSummary(total_score=score, data_completeness=80),
+            registration_minimum=RegistrationMinimum(
+                passes=passes,
+                total_score_passes=passes,
+                evidence_count_passes=passes,
+                evidence_url_passes=passes,
+                confidence_passes=passes,
+                data_completeness_passes=passes,
+            ),
+        ),
+        duplicate_assessment=DuplicateAssessment(
+            candidate_id=candidate_id,
+            decision=DuplicateDecision.DISTINCT,
+            confidence=0.9,
+            reason="Different problem and user.",
+        ),
+        evidence=(
+            MarketItem(
+                source=MarketSourceName.APPLE,
+                source_item_id="1",
+                title="Evidence app",
+                summary="Evidence",
+                url=URL.validate_python("https://example.com/evidence"),
+                observed_at=datetime(2026, 8, 2, tzinfo=UTC),
+                categories=("Productivity",),
+                rank=1,
+            ),
+        ),
+        actions_url=URL.validate_python("https://github.com/example/repo/actions/runs/1"),
+        registered_on=date(2026, 8, 2),
+    )
+
+
+def test_selects_at_most_three_eligible_candidates_in_required_order() -> None:
+    selected = registration_candidates(
+        (
+            request("scout:v1:b", score=90),
+            request("scout:v1:a", score=90),
+            request("scout:v1:c", score=80),
+            request("scout:v1:d", score=70),
+            request("scout:v1:ineligible", passes=False),
+        )
+    )
+
+    assert [item.duplicate_assessment.candidate_id for item in selected] == [
+        "scout:v1:a",
+        "scout:v1:b",
+        "scout:v1:c",
+    ]
+
+
+def test_maps_candidate_and_audit_details_without_human_only_properties() -> None:
+    payload = create_page_payload(request(), "data-source")
+
+    assert payload["parent"] == {"type": "data_source_id", "data_source_id": "data-source"}
+    properties = payload["properties"]
+    assert properties["ステータス"]["status"]["name"] == "未着手"
+    assert properties["登録元"]["select"]["name"] == "App Opportunity Scout"
+    assert properties["Scout候補ID"]["rich_text"][0]["text"]["content"] == "scout:v1:one"
+    assert properties["Scout総合点"] == {"number": 85}
+    assert "区分" not in properties
+    assert "公開優先度" not in properties
+    content = "\n".join(
+        block[block["type"]]["rich_text"][0]["text"]["content"] for block in payload["children"]
+    )
+    assert "https://example.com/evidence" in content
+    assert "Users connect their calendar." in content
+    assert "80.0%" in content
+    assert "https://github.com/example/repo/actions/runs/1" in content
+
+
+@respx.mock
+def test_adds_only_missing_scout_schema_properties() -> None:
+    data_source_url = f"{NOTION_API_URL}/data-source"
+    respx.get(data_source_url).mock(
+        return_value=httpx.Response(200, json={"properties": {"Scout候補ID": {}}})
+    )
+    patch_route = respx.patch(data_source_url).mock(return_value=httpx.Response(200, json={}))
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    repository.ensure_scout_properties()
+
+    additions = json.loads(patch_route.calls[0].request.content)["properties"]
+    assert set(additions) == {"登録元", "Scout総合点"}
+    assert additions["登録元"]["select"]["options"][0]["name"] == "App Opportunity Scout"
+
+
+@respx.mock
+def test_skips_existing_ids_and_creates_each_remaining_candidate_once() -> None:
+    query_route = respx.post(f"{NOTION_API_URL}/data-source/query").mock(
+        side_effect=[
+            httpx.Response(200, json={"results": [{"id": "existing"}]}),
+            httpx.Response(200, json={"results": []}),
+        ]
+    )
+    create_route = respx.post("https://api.notion.com/v1/pages").mock(
+        return_value=httpx.Response(200, json={"url": "https://notion.so/new"})
+    )
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    created = repository.create_selected((request("scout:v1:existing"), request("scout:v1:new")))
+
+    assert [item.candidate_id for item in created] == ["scout:v1:new"]
+    assert len(query_route.calls) == 2
+    assert len(create_route.calls) == 1
+    query = json.loads(query_route.calls[0].request.content)
+    assert query["filter"]["rich_text"]["equals"] == "scout:v1:existing"

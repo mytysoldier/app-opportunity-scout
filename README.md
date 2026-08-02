@@ -73,6 +73,23 @@ GitHub Actionsでは次の設定を使用します。
 
 秘密値はリポジトリへコミットしません。
 
+### Notionデータソースの初回設定
+
+Notion Integrationに既存のアプリ候補データベースを共有し、`NOTION_TOKEN`と
+`NOTION_DATA_SOURCE_ID`を設定します。初回実行時は
+`NotionCandidateRepository.ensure_scout_properties()`が次のプロパティだけを追加します。
+既存ページの更新やbackfillは行いません。
+
+| Property | Type | Value |
+| --- | --- | --- |
+| `登録元` | Select | `App Opportunity Scout` / `手動` |
+| `Scout候補ID` | Rich text | `scout:v1:...` |
+| `Scout総合点` | Number | 0〜100 |
+
+登録時は既存の`名前`、`ステータス`、各評価、`収益化案`、`対象`、`概要`、`次アクション`
+プロパティを使用します。`区分`と`公開優先度`は設定しません。ページ本文には市場根拠、
+仮定、データ充足率、重複判定、GitHub Actions実行URLを記録します。
+
 ## 開発時の検証
 
 ```bash
