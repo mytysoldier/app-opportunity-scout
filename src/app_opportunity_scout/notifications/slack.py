@@ -1,6 +1,7 @@
 """Send one safe, human-readable Slack notification for each batch run."""
 
 import os
+from html import escape
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter
@@ -58,6 +59,7 @@ class SlackRunReport(BaseModel):
     duplicate_count: int = Field(ge=0)
     uncertain_duplicate_count: int = Field(ge=0)
     insufficient_evidence_count: int = Field(ge=0)
+    threshold_rejection_count: int = Field(ge=0)
     registered_candidates: tuple[RegisteredCandidateNotification, ...] = ()
     actions_url: HttpUrl
     failed_stage: str | None = None
@@ -96,10 +98,13 @@ def build_slack_payload(report: SlackRunReport) -> dict[str, object]:
         text_lines.extend(registration_lines)
     text_lines.append(f"Actions: {report.actions_url}")
     blocks: list[dict[str, object]] = [
-        {"type": "header", "text": {"type": "plain_text", "text": f"Scout: {outcome}"}},
-        {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(status_lines)}},
-        {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(detail_lines)}},
+        {"type": "header", "text": {"type": "plain_text", "text": f"Scout: {outcome}"}}
     ]
+    if status_lines:
+        blocks.append(
+            {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(status_lines)}}
+        )
+    blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(detail_lines)}})
     if failure_lines:
         blocks.append(
             {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(failure_lines)}}
@@ -139,7 +144,8 @@ def _detail_lines(report: SlackRunReport) -> list[str]:
     return [
         f"生成: {report.generated_count}件 / 登録: {len(report.registered_candidates)}件",
         f"重複: {report.duplicate_count}件 / 要確認: {report.uncertain_duplicate_count}件"
-        f" / 根拠不足: {report.insufficient_evidence_count}件",
+        f" / 根拠不足: {report.insufficient_evidence_count}件"
+        f" / 基準未達: {report.threshold_rejection_count}件",
     ]
 
 
@@ -155,6 +161,8 @@ def _registration_lines(report: SlackRunReport) -> list[str]:
     if len(report.registered_candidates) > MAX_REGISTERED_CANDIDATES:
         raise ValueError("Slack notification cannot contain more than three registrations")
     return [
-        f"登録: *{candidate.title}*（{candidate.score:g}点） <{candidate.notion_url}|Notion>"
+        "登録: "
+        f"*{escape(candidate.title)}*（{candidate.score:g}点） "
+        f"<{candidate.notion_url}|Notion>"
         for candidate in report.registered_candidates
     ]

@@ -47,6 +47,7 @@ def report(*, outcome: RunOutcome = RunOutcome.SUCCESS) -> SlackRunReport:
         duplicate_count=1,
         uncertain_duplicate_count=1,
         insufficient_evidence_count=0,
+        threshold_rejection_count=0,
         registered_candidates=(
             RegisteredCandidateNotification(
                 title="Decision helper",
@@ -67,7 +68,7 @@ def test_builds_success_payload_with_fallback_and_actionable_blocks() -> None:
     assert "成功" in text
     assert "apple" in text
     assert "product_hunt" in text
-    assert "重複: 1件 / 要確認: 1件 / 根拠不足: 0件" in text
+    assert "重複: 1件 / 要確認: 1件 / 根拠不足: 0件 / 基準未達: 0件" in text
     assert "Decision helper" in text
     assert "https://notion.so/candidate" in text
     assert "https://github.com/example/repo/actions/runs/1" in text
@@ -82,6 +83,42 @@ def test_builds_failed_payload_with_first_failure_details() -> None:
     text = str(payload["text"])
     assert "失敗stage: openai" in text
     assert "openai_request_failed" in text
+
+
+def test_omits_source_block_when_a_failure_happens_before_any_source_runs() -> None:
+    empty_sources = report(outcome=RunOutcome.FAILED).model_copy(
+        update={
+            "summary": report(outcome=RunOutcome.FAILED).summary.model_copy(
+                update={"source_results": ()}
+            )
+        }
+    )
+
+    payload = build_slack_payload(empty_sources)
+
+    assert '"text": ""' not in json.dumps(payload)
+
+
+def test_escapes_candidate_title_and_reports_threshold_rejections() -> None:
+    base = report().model_copy(
+        update={
+            "registered_candidates": (
+                RegisteredCandidateNotification(
+                    title="Alert <!here> & <@U123>",
+                    score=88,
+                    notion_url=URL.validate_python("https://notion.so/candidate"),
+                ),
+            ),
+            "threshold_rejection_count": 2,
+        }
+    )
+
+    text = str(build_slack_payload(base)["text"])
+
+    assert "<!here>" not in text
+    assert "<@U123>" not in text
+    assert "&lt;!here&gt; &amp; &lt;@U123&gt;" in text
+    assert "基準未達: 2件" in text
 
 
 @pytest.mark.parametrize(
