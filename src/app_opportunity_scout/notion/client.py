@@ -1,5 +1,6 @@
 """Read, configure, and create app-candidate pages in a Notion data source."""
 
+import json
 import os
 from typing import cast
 
@@ -17,6 +18,7 @@ from app_opportunity_scout.notion.registration import (
 
 NOTION_API_URL = "https://api.notion.com/v1/data_sources"
 NOTION_VERSION = "2026-03-11"
+NOTION_REQUEST_BODY_LIMIT_BYTES = 500 * 1024
 
 _SCOUT_PROPERTY_SCHEMA: dict[str, object] = {
     "登録元": {
@@ -130,10 +132,13 @@ class NotionCandidateRepository:
                 candidate_id = request.duplicate_assessment.candidate_id
                 if self._candidate_id_exists(candidate_id):
                     continue
+                payload = create_page_payload(request, self._settings.data_source_id)
+                if _request_body_size(payload) > NOTION_REQUEST_BODY_LIMIT_BYTES:
+                    raise ValueError("Notion create-page request is too large")
                 response = self._client.post(
                     "https://api.notion.com/v1/pages",
                     headers=self._headers,
-                    json=create_page_payload(request, self._settings.data_source_id),
+                    json=payload,
                 )
                 response.raise_for_status()
                 data = response.json()
@@ -177,6 +182,11 @@ class NotionCandidateRepository:
         if not isinstance(data, dict) or not isinstance(data.get("results"), list):
             raise ValueError("Notion candidate query is invalid")
         return bool(data["results"])
+
+
+def _request_body_size(payload: dict[str, object]) -> int:
+    """Measure the compact UTF-8 JSON body before it is sent to Notion."""
+    return len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
 def _parse_page(payload: object) -> tuple[list[dict[str, object]], bool, str | None]:

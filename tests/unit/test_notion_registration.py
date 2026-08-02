@@ -13,9 +13,11 @@ from app_opportunity_scout.domain.scoring import (
     CandidateScoreSummary,
     RegistrationMinimum,
 )
+from app_opportunity_scout.errors import ErrorCode
 from app_opportunity_scout.notion.client import (
     NOTION_API_URL,
     NotionCandidateRepository,
+    NotionCandidateRepositoryError,
     NotionSettings,
 )
 from app_opportunity_scout.notion.duplicates import DuplicateAssessment
@@ -206,6 +208,33 @@ def test_rejects_property_values_exceeding_notion_array_limit() -> None:
 
     with pytest.raises(ValueError, match="property value is too long"):
         create_page_payload(long_request, "data-source")
+
+
+@respx.mock
+def test_rejects_oversized_utf8_create_request_before_posting() -> None:
+    base_request = request()
+    oversized_request = base_request.model_copy(
+        update={
+            "candidate": base_request.candidate.model_copy(
+                update={
+                    "draft": base_request.candidate.draft.model_copy(
+                        update={"assumptions": ("あ" * 180_000,)}
+                    )
+                }
+            )
+        }
+    )
+    respx.post(f"{NOTION_API_URL}/data-source/query").mock(
+        return_value=httpx.Response(200, json={"results": []})
+    )
+    create_route = respx.post("https://api.notion.com/v1/pages").mock()
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    with pytest.raises(NotionCandidateRepositoryError) as error:
+        repository.create_selected((oversized_request,))
+
+    assert error.value.error_code is ErrorCode.NOTION_INVALID_RESPONSE
+    assert not create_route.called
 
 
 @respx.mock
