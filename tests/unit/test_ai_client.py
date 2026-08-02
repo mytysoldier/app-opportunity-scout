@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
-from pydantic import HttpUrl
+from pydantic import HttpUrl, ValidationError
 
 from app_opportunity_scout.ai.client import (
     CandidateGenerationError,
@@ -11,7 +11,13 @@ from app_opportunity_scout.ai.client import (
 )
 from app_opportunity_scout.ai.schemas import CandidateBatch, CandidateDraft
 from app_opportunity_scout.config import UserProfile
-from app_opportunity_scout.domain.models import MarketItem, MarketSourceName
+from app_opportunity_scout.domain.models import (
+    GrowthDeltas,
+    GrowthMetrics,
+    GrowthValue,
+    MarketItem,
+    MarketSourceName,
+)
 from app_opportunity_scout.domain.scoring import CandidateScores
 from app_opportunity_scout.errors import ErrorCode
 
@@ -40,7 +46,11 @@ def item(item_id: str) -> MarketItem:
     )
 
 
-def draft(*, evidence_ids: tuple[str, ...] = ("apple:one", "apple:two")) -> CandidateDraft:
+def draft(
+    *,
+    evidence_ids: tuple[str, ...] = ("apple:one", "apple:two"),
+    growth_trend: int | None = None,
+) -> CandidateDraft:
     return CandidateDraft(
         title="Focused notes",
         problem="People lose decisions in meeting notes.",
@@ -56,7 +66,7 @@ def draft(*, evidence_ids: tuple[str, ...] = ("apple:one", "apple:two")) -> Cand
         confidence=0.8,
         scores=CandidateScores(
             market_demand=8,
-            growth_trend=None,
+            growth_trend=growth_trend,
             differentiation=7,
             personal_use=8,
             development_speed=8,
@@ -83,6 +93,21 @@ class FakeResponses:
 class FakeClient:
     def __init__(self, response: object) -> None:
         self.responses = FakeResponses(response)
+
+
+def known_growth(item_key: str) -> GrowthMetrics:
+    deltas = GrowthDeltas(
+        rank_change=GrowthValue.known(1),
+        rating_count_change=GrowthValue.unknown(),
+        votes_change=GrowthValue.unknown(),
+        comments_change=GrowthValue.unknown(),
+    )
+    return GrowthMetrics(
+        item_key=item_key,
+        previous_week=deltas,
+        four_weeks_ago=deltas,
+        continuous_weeks=GrowthValue.unknown(),
+    )
 
 
 def test_generates_candidates_with_required_responses_api_options() -> None:
@@ -137,6 +162,46 @@ def test_rejects_evidence_id_not_in_input() -> None:
         generator.generate(profile(), (item("one"),), ())
 
     assert error.value.error_code is ErrorCode.OPENAI_INVALID_RESPONSE
+
+
+def test_rejects_growth_score_without_known_growth_evidence() -> None:
+    response = SimpleNamespace(
+        status="completed",
+        output_parsed=CandidateBatch(candidates=(draft(growth_trend=8),)),
+    )
+    generator = CandidateGenerator(
+        OpenAISettings(api_key="test-key", model="test-model"),
+        client_factory=lambda _: FakeClient(response),
+    )
+
+    with pytest.raises(CandidateGenerationError) as error:
+        generator.generate(profile(), (item("one"), item("two")), ())
+
+    assert error.value.error_code is ErrorCode.OPENAI_INVALID_RESPONSE
+
+
+def test_accepts_growth_score_when_an_evidence_item_has_known_growth() -> None:
+    response = SimpleNamespace(
+        status="completed",
+        output_parsed=CandidateBatch(candidates=(draft(growth_trend=8),)),
+    )
+    generator = CandidateGenerator(
+        OpenAISettings(api_key="test-key", model="test-model"),
+        client_factory=lambda _: FakeClient(response),
+    )
+
+    candidates = generator.generate(
+        profile(),
+        (item("one"), item("two")),
+        (known_growth("apple:one"),),
+    )
+
+    assert candidates[0].score_summary.data_completeness == 100.0
+
+
+def test_rejects_duplicate_evidence_ids_in_structured_output() -> None:
+    with pytest.raises(ValidationError, match="evidence_ids must be unique"):
+        draft(evidence_ids=("apple:one", "apple:one"))
 
 
 def test_rejects_more_than_thirty_market_items_before_api_call() -> None:

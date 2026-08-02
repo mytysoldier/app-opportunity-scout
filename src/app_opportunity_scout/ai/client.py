@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app_opportunity_scout.ai.prompts import SYSTEM_PROMPT, build_candidate_input
 from app_opportunity_scout.ai.schemas import CandidateBatch, EvaluatedCandidate
 from app_opportunity_scout.config import UserProfile
-from app_opportunity_scout.domain.models import GrowthMetrics, MarketItem
+from app_opportunity_scout.domain.models import GrowthMetrics, GrowthState, MarketItem
 from app_opportunity_scout.domain.scoring import (
     calculate_score_summary,
     evaluate_registration_minimum,
@@ -70,9 +70,14 @@ class CandidateGenerator:
         response = self._request(profile, items, growth_metrics)
         batch = _parsed_batch(response)
         evidence_urls = {item.key: str(item.url) for item in items}
+        growth_by_item_key = {metric.item_key: metric for metric in growth_metrics}
         evaluated: list[EvaluatedCandidate] = []
         for draft in batch.candidates:
             if not set(draft.evidence_ids).issubset(evidence_urls):
+                raise CandidateGenerationError(ErrorCode.OPENAI_INVALID_RESPONSE)
+            if draft.scores.growth_trend is not None and not _has_known_growth(
+                draft.evidence_ids, growth_by_item_key
+            ):
                 raise CandidateGenerationError(ErrorCode.OPENAI_INVALID_RESPONSE)
             summary = calculate_score_summary(draft.scores)
             minimum = evaluate_registration_minimum(
@@ -129,3 +134,28 @@ def _parsed_batch(response: Any) -> CandidateBatch:
     if not isinstance(parsed, CandidateBatch):
         raise CandidateGenerationError(ErrorCode.OPENAI_INVALID_RESPONSE)
     return parsed
+
+
+def _has_known_growth(
+    evidence_ids: tuple[str, ...], growth_by_item_key: dict[str, GrowthMetrics]
+) -> bool:
+    return any(
+        metric is not None and _growth_metric_has_known_value(metric)
+        for evidence_id in evidence_ids
+        if (metric := growth_by_item_key.get(evidence_id)) is not None
+    )
+
+
+def _growth_metric_has_known_value(metric: GrowthMetrics) -> bool:
+    values = (
+        metric.previous_week.rank_change,
+        metric.previous_week.rating_count_change,
+        metric.previous_week.votes_change,
+        metric.previous_week.comments_change,
+        metric.four_weeks_ago.rank_change,
+        metric.four_weeks_ago.rating_count_change,
+        metric.four_weeks_ago.votes_change,
+        metric.four_weeks_ago.comments_change,
+        metric.continuous_weeks,
+    )
+    return any(value.state is GrowthState.KNOWN for value in values)

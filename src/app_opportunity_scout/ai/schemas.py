@@ -1,6 +1,6 @@
 """Pydantic Structured Output contracts for candidate generation."""
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app_opportunity_scout.domain.scoring import (
     CandidateScores,
@@ -32,6 +32,14 @@ class CandidateDraft(BaseModel):
     ai_usage_score: int = Field(ge=1, le=10)
     ai_usage_idea: str = Field(min_length=1)
     assumptions: tuple[str, ...]
+
+    @field_validator("evidence_ids")
+    @classmethod
+    def evidence_ids_must_be_unique(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Prevent one market fact from being counted as multiple evidence items."""
+        if len(value) != len(set(value)):
+            raise ValueError("evidence_ids must be unique")
+        return value
 
 
 class CandidateBatch(BaseModel):
