@@ -1,14 +1,43 @@
-"""Read all existing app-candidate pages from a Notion data source."""
+"""Read, configure, and create app-candidate pages in a Notion data source."""
 
+import json
 import os
+from typing import cast
 
 import httpx
+from pydantic import HttpUrl
 
 from app_opportunity_scout.errors import ErrorCode
 from app_opportunity_scout.notion.duplicates import ExistingCandidate
+from app_opportunity_scout.notion.registration import (
+    CreatedCandidate,
+    RegistrationRequest,
+    create_page_payload,
+    registration_candidates,
+)
 
 NOTION_API_URL = "https://api.notion.com/v1/data_sources"
 NOTION_VERSION = "2026-03-11"
+NOTION_REQUEST_BODY_LIMIT_BYTES = 500_000
+
+_SCOUT_PROPERTY_SCHEMA: dict[str, object] = {
+    "登録元": {
+        "select": {
+            "options": [
+                {"name": "App Opportunity Scout", "color": "blue"},
+                {"name": "手動", "color": "gray"},
+            ]
+        }
+    },
+    "Scout候補ID": {"rich_text": {}},
+    "Scout総合点": {"number": {"format": "number"}},
+}
+
+_SCOUT_PROPERTY_TYPES = {
+    "登録元": "select",
+    "Scout候補ID": "rich_text",
+    "Scout総合点": "number",
+}
 
 
 class NotionCandidateRepositoryError(RuntimeError):
@@ -36,7 +65,7 @@ class NotionSettings:
 
 
 class NotionCandidateRepository:
-    """List all pages for duplicate detection without changing any existing page."""
+    """Read candidates and create selected Scout candidates without updating existing pages."""
 
     def __init__(self, client: httpx.Client, settings: NotionSettings) -> None:
         self._client = client
@@ -72,6 +101,109 @@ class NotionCandidateRepository:
             raise NotionCandidateRepositoryError(ErrorCode.NOTION_REQUEST_FAILED) from None
         except (KeyError, TypeError, ValueError):
             raise NotionCandidateRepositoryError(ErrorCode.NOTION_INVALID_RESPONSE) from None
+
+    def ensure_scout_properties(self) -> None:
+        """Add the three Issue #9 properties, preserving all existing schema entries."""
+        try:
+            response = self._client.get(self._data_source_url, headers=self._headers)
+            response.raise_for_status()
+            data = response.json()
+            if not isinstance(data, dict) or not isinstance(data.get("properties"), dict):
+                raise ValueError("Notion data source schema is invalid")
+            properties = data["properties"]
+            _validate_scout_property_types(properties)
+            additions = {
+                name: definition
+                for name, definition in _SCOUT_PROPERTY_SCHEMA.items()
+                if name not in properties
+            }
+            if additions:
+                response = self._client.patch(
+                    self._data_source_url,
+                    headers=self._headers,
+                    json={"properties": additions},
+                )
+                response.raise_for_status()
+        except httpx.HTTPError:
+            raise NotionCandidateRepositoryError(ErrorCode.NOTION_REQUEST_FAILED) from None
+        except (TypeError, ValueError):
+            raise NotionCandidateRepositoryError(ErrorCode.NOTION_INVALID_RESPONSE) from None
+
+    def create_selected(
+        self, requests: tuple[RegistrationRequest, ...]
+    ) -> tuple[CreatedCandidate, ...]:
+        """Recheck each stable ID immediately before creating at most three pages."""
+        created: list[CreatedCandidate] = []
+        try:
+            for request in registration_candidates(requests):
+                candidate_id = request.duplicate_assessment.candidate_id
+                if self._candidate_id_exists(candidate_id):
+                    continue
+                payload = create_page_payload(request, self._settings.data_source_id)
+                if _request_body_size(payload) > NOTION_REQUEST_BODY_LIMIT_BYTES:
+                    raise ValueError("Notion create-page request is too large")
+                response = self._client.post(
+                    "https://api.notion.com/v1/pages",
+                    headers=self._headers,
+                    json=payload,
+                )
+                response.raise_for_status()
+                data = response.json()
+                page_url = data.get("url") if isinstance(data, dict) else None
+                if not isinstance(page_url, str) or not page_url:
+                    raise ValueError("Notion created page lacks a URL")
+                created.append(
+                    CreatedCandidate(candidate_id=candidate_id, page_url=cast(HttpUrl, page_url))
+                )
+            return tuple(created)
+        except httpx.HTTPError:
+            raise NotionCandidateRepositoryError(ErrorCode.NOTION_REQUEST_FAILED) from None
+        except (TypeError, ValueError):
+            raise NotionCandidateRepositoryError(ErrorCode.NOTION_INVALID_RESPONSE) from None
+
+    @property
+    def _data_source_url(self) -> str:
+        return f"{NOTION_API_URL}/{self._settings.data_source_id}"
+
+    @property
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._settings.token}",
+            "Notion-Version": NOTION_VERSION,
+        }
+
+    def _candidate_id_exists(self, candidate_id: str) -> bool:
+        response = self._client.post(
+            f"{self._data_source_url}/query",
+            headers=self._headers,
+            json={
+                "page_size": 1,
+                "filter": {
+                    "property": "Scout候補ID",
+                    "rich_text": {"equals": candidate_id},
+                },
+            },
+        )
+        response.raise_for_status()
+        data = response.json()
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ValueError("Notion candidate query is invalid")
+        return bool(data["results"])
+
+
+def _request_body_size(payload: dict[str, object]) -> int:
+    """Measure the compact UTF-8 JSON body before it is sent to Notion."""
+    return len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def _validate_scout_property_types(properties: dict[str, object]) -> None:
+    """Reject same-name properties that would make registration filters invalid."""
+    for name, expected_type in _SCOUT_PROPERTY_TYPES.items():
+        existing = properties.get(name)
+        if existing is None:
+            continue
+        if not isinstance(existing, dict) or existing.get("type") != expected_type:
+            raise ValueError(f"Notion property {name} has an incompatible type")
 
 
 def _parse_page(payload: object) -> tuple[list[dict[str, object]], bool, str | None]:
