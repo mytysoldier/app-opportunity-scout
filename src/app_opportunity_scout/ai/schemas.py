@@ -1,7 +1,11 @@
 """Pydantic Structured Output contracts for candidate generation."""
 
+import re
+import unicodedata
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app_opportunity_scout.domain.models import DuplicateDecision
 from app_opportunity_scout.domain.scoring import (
     CandidateScores,
     CandidateScoreSummary,
@@ -41,6 +45,17 @@ class CandidateDraft(BaseModel):
             raise ValueError("evidence_ids must be unique")
         return value
 
+    @field_validator("problem_key", "audience_key", "value_key")
+    @classmethod
+    def candidate_key_must_not_contain_separator(cls, value: str) -> str:
+        """Keep pipe-joined Scout ID components unambiguous."""
+        normalized = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value)).strip()
+        if not normalized:
+            raise ValueError("candidate keys must not normalize to empty")
+        if "|" in normalized:
+            raise ValueError("candidate keys must not contain '|'")
+        return value
+
 
 class CandidateBatch(BaseModel):
     """The one-call Structured Output contract; it permits zero to five drafts."""
@@ -58,3 +73,23 @@ class EvaluatedCandidate(BaseModel):
     draft: CandidateDraft
     score_summary: CandidateScoreSummary
     registration_minimum: RegistrationMinimum
+
+
+class SemanticDuplicateResult(BaseModel):
+    """One model assessment for an exact-ID-unmatched Scout candidate."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    candidate_id: str = Field(min_length=1)
+    decision: DuplicateDecision
+    confidence: float = Field(ge=0, le=1)
+    matching_page_url: str | None = None
+    reason: str = Field(min_length=1)
+
+
+class SemanticDuplicateBatch(BaseModel):
+    """Structured Output contract for the one semantic duplicate call."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    assessments: tuple[SemanticDuplicateResult, ...]

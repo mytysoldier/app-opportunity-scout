@@ -14,3 +14,6 @@ class ErrorCode(StrEnum):
     OPENAI_SETTINGS_INVALID = "openai_settings_invalid"
     OPENAI_REQUEST_FAILED = "openai_request_failed"
     OPENAI_INVALID_RESPONSE = "openai_invalid_response"
+    NOTION_SETTINGS_INVALID = "notion_settings_invalid"
+    NOTION_REQUEST_FAILED = "notion_request_failed"
+    NOTION_INVALID_RESPONSE = "notion_invalid_response"
