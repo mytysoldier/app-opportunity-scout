@@ -2,6 +2,7 @@ import json
 from datetime import UTC, date, datetime
 
 import httpx
+import pytest
 import respx
 from pydantic import HttpUrl, TypeAdapter
 
@@ -20,6 +21,7 @@ from app_opportunity_scout.notion.client import (
 from app_opportunity_scout.notion.duplicates import DuplicateAssessment
 from app_opportunity_scout.notion.registration import (
     NOTION_RICH_TEXT_CONTENT_LIMIT,
+    NOTION_RICH_TEXT_TOTAL_LIMIT,
     RegistrationRequest,
     create_page_payload,
     registration_candidates,
@@ -156,6 +158,54 @@ def test_splits_long_property_and_block_text_to_notion_limit() -> None:
         len(fragment["text"]["content"]) <= NOTION_RICH_TEXT_CONTENT_LIMIT
         for fragment in assumptions
     )
+
+
+def test_splits_oversized_page_content_into_multiple_blocks() -> None:
+    long_text = "x" * (NOTION_RICH_TEXT_TOTAL_LIMIT + 1)
+    base_request = request()
+    long_request = base_request.model_copy(
+        update={
+            "candidate": base_request.candidate.model_copy(
+                update={
+                    "draft": base_request.candidate.draft.model_copy(
+                        update={"assumptions": (long_text,)}
+                    )
+                }
+            )
+        }
+    )
+
+    payload = create_page_payload(long_request, "data-source")
+
+    assumption_heading_index = next(
+        index
+        for index, block in enumerate(payload["children"])
+        if block["type"] == "heading_2"
+        and block["heading_2"]["rich_text"][0]["text"]["content"] == "仮定"
+    )
+    assumption_blocks = payload["children"][
+        assumption_heading_index + 1 : assumption_heading_index + 3
+    ]
+    assert len(assumption_blocks) == 2
+    assert all(len(block["paragraph"]["rich_text"]) <= 100 for block in assumption_blocks)
+
+
+def test_rejects_property_values_exceeding_notion_array_limit() -> None:
+    base_request = request()
+    long_request = base_request.model_copy(
+        update={
+            "candidate": base_request.candidate.model_copy(
+                update={
+                    "draft": base_request.candidate.draft.model_copy(
+                        update={"title": "x" * (NOTION_RICH_TEXT_TOTAL_LIMIT + 1)}
+                    )
+                }
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="property value is too long"):
+        create_page_payload(long_request, "data-source")
 
 
 @respx.mock

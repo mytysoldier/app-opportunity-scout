@@ -13,6 +13,8 @@ from app_opportunity_scout.notion.duplicates import DuplicateAssessment
 MAX_REGISTRATIONS_PER_RUN = 3
 SCOUT_SOURCE_NAME = "App Opportunity Scout"
 NOTION_RICH_TEXT_CONTENT_LIMIT = 2_000
+NOTION_RICH_TEXT_ARRAY_LIMIT = 100
+NOTION_RICH_TEXT_TOTAL_LIMIT = NOTION_RICH_TEXT_CONTENT_LIMIT * NOTION_RICH_TEXT_ARRAY_LIMIT
 
 
 class RegistrationRequest(BaseModel):
@@ -107,23 +109,26 @@ def _page_children(request: RegistrationRequest) -> list[dict[str, Any]]:
     match_text = (
         f"\n一致候補: {assessment.matching_page_url}" if assessment.matching_page_url else ""
     )
-    return [
+    children = [
         _heading("Scout評価"),
-        _paragraph(f"成長性・トレンド: {growth_text}"),
-        _paragraph(f"差別化余地: {draft.scores.differentiation}/10"),
+        *_paragraphs(f"成長性・トレンド: {growth_text}"),
+        *_paragraphs(f"差別化余地: {draft.scores.differentiation}/10"),
         _heading("市場根拠"),
-        _paragraph(evidence),
+        *_paragraphs(evidence),
         _heading("仮定"),
-        _paragraph(assumptions),
+        *_paragraphs(assumptions),
         _heading("データ充足率"),
-        _paragraph(f"{request.candidate.score_summary.data_completeness:.1f}%"),
+        *_paragraphs(f"{request.candidate.score_summary.data_completeness:.1f}%"),
         _heading("重複判定"),
-        _paragraph(
+        *_paragraphs(
             f"{assessment.decision} ({assessment.confidence:.2f}): {assessment.reason}" + match_text
         ),
         _heading("GitHub Actions"),
-        _paragraph(str(request.actions_url)),
+        *_paragraphs(str(request.actions_url)),
     ]
+    if len(children) > NOTION_RICH_TEXT_ARRAY_LIMIT:
+        raise ValueError("Notion page has too many blocks")
+    return children
 
 
 def _title(value: str) -> dict[str, Any]:
@@ -144,7 +149,17 @@ def _paragraph(value: str) -> dict[str, Any]:
 
 def _text(value: str) -> list[dict[str, Any]]:
     """Split content into Notion's maximum 2,000-character rich-text fragments."""
+    if len(value) > NOTION_RICH_TEXT_TOTAL_LIMIT:
+        raise ValueError("Notion property value is too long")
     return [
         {"type": "text", "text": {"content": value[index : index + NOTION_RICH_TEXT_CONTENT_LIMIT]}}
         for index in range(0, len(value), NOTION_RICH_TEXT_CONTENT_LIMIT)
+    ]
+
+
+def _paragraphs(value: str) -> list[dict[str, Any]]:
+    """Keep rich-text arrays valid by splitting large page content into blocks."""
+    return [
+        _paragraph(value[index : index + NOTION_RICH_TEXT_TOTAL_LIMIT])
+        for index in range(0, len(value), NOTION_RICH_TEXT_TOTAL_LIMIT)
     ]
