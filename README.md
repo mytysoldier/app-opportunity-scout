@@ -73,6 +73,14 @@ GitHub Actionsでは次の設定を使用します。
 
 秘密値はリポジトリへコミットしません。
 
+### Slack Incoming Webhookの初回設定
+
+専用のSlackチャンネルを作成し、Slack AppのIncoming Webhooksでそのチャンネル用のWebhookを追加します。
+発行されたURLはGitHub ActionsのRepository secret `SLACK_WEBHOOK_URL`へ保存してください。Webhook URLを
+`config/`、fixture、ログ、Artifactへ保存してはいけません。通知には成功、新規候補0件、部分成功、失敗の
+いずれでも、取得・生成・登録件数、重複／要確認／根拠不足、登録済みNotion URL、Actions実行URLを含めます。
+Slackへの送信に失敗した場合は、パイプラインがそれまで成功していれば終了コード6で失敗させます。
+
 ### Notionデータソースの初回設定
 
 Notion Integrationに既存のアプリ候補データベースを共有し、`NOTION_TOKEN`と

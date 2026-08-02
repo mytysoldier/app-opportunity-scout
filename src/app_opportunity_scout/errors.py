@@ -17,3 +17,5 @@ class ErrorCode(StrEnum):
     NOTION_SETTINGS_INVALID = "notion_settings_invalid"
     NOTION_REQUEST_FAILED = "notion_request_failed"
     NOTION_INVALID_RESPONSE = "notion_invalid_response"
+    SLACK_SETTINGS_INVALID = "slack_settings_invalid"
+    SLACK_REQUEST_FAILED = "slack_request_failed"
