@@ -31,8 +31,8 @@ jobs:
             git fetch origin scout-data:scout-data
             git worktree add ../scout-data scout-data
           else
-            git worktree add --orphan scout-data ../scout-data
-            git -C ../scout-data commit --allow-empty -m "Initialize scout-data history"
+            git worktree add --orphan ../scout-data
+            git -C ../scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit --allow-empty -m "Initialize scout-data history"
             git -C ../scout-data push origin scout-data
           fi
       - name: Install dependencies

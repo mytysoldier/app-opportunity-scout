@@ -1,5 +1,6 @@
 """Orchestrate the weekly Scout batch in the agreed dependency order."""
 
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -84,12 +85,31 @@ class WeeklyPipeline:
         threshold_count = limit_count = 0
         registered: tuple[RegisteredCandidateNotification, ...] = ()
         failure: PipelineFailure | None = None
+        notifier: SlackNotifier | None = None
         try:
+            product_hunt_token = os.getenv("PRODUCT_HUNT_TOKEN", "").strip()
+            if not product_hunt_token:
+                raise PipelineFailure(
+                    "configuration", ErrorCode.PRODUCT_HUNT_TOKEN_MISSING.value, 2
+                )
+            try:
+                openai_settings = OpenAISettings.from_environment()
+                notion_settings = NotionSettings.from_environment()
+                slack_settings = SlackSettings.from_environment()
+            except CandidateGenerationError as error:
+                raise PipelineFailure("configuration", error.error_code.value, 2) from error
+            except NotionCandidateRepositoryError as error:
+                raise PipelineFailure("configuration", error.error_code.value, 2) from error
+            except SlackNotificationError as error:
+                raise PipelineFailure("configuration", error.error_code.value, 2) from error
+
+            repository = NotionCandidateRepository(self._client, notion_settings)
+            notifier = SlackNotifier(self._client, slack_settings)
             now = datetime.now(UTC)
             context = FetchContext(now)
             source_results = (
                 AppleRankingSource(self._client).fetch(context),
-                ProductHuntSource(self._client).fetch(context),
+                ProductHuntSource(self._client, token=product_hunt_token).fetch(context),
             )
             if all(result.status is SourceRunStatus.FAILED for result in source_results):
                 raise PipelineFailure("market_sources", "all_market_sources_failed", 3)
@@ -107,7 +127,7 @@ class WeeklyPipeline:
             ).items
             growth = calculate_growth_metrics(selected, prior, snapshot_date=snapshot.snapshot_date)
             try:
-                generated = CandidateGenerator(OpenAISettings.from_environment()).generate(
+                generated = CandidateGenerator(openai_settings).generate(
                     self._profile, selected, growth
                 )
             except CandidateGenerationError as error:
@@ -118,11 +138,8 @@ class WeeklyPipeline:
             generated_count = len(generated)
 
             try:
-                repository = NotionCandidateRepository(
-                    self._client, NotionSettings.from_environment()
-                )
                 repository.ensure_scout_properties()
-                assessments = DuplicateAssessor(OpenAISettings.from_environment()).assess(
+                assessments = DuplicateAssessor(openai_settings).assess(
                     generated, repository.list_all()
                 )
             except NotionCandidateRepositoryError as error:
@@ -202,8 +219,10 @@ class WeeklyPipeline:
             failed_stage=failure.stage if failure else None,
             failure_code=failure.error_code if failure else None,
         )
+        if notifier is None:
+            return failure.exit_code if failure is not None else 7
         try:
-            SlackNotifier(self._client, SlackSettings.from_environment()).send(report)
+            notifier.send(report)
         except SlackNotificationError:
             return 6 if failure is None else failure.exit_code
         return 0 if failure is None else failure.exit_code
@@ -246,6 +265,6 @@ def _outcome(
         return RunOutcome.FAILED
     if generated_count == 0:
         return RunOutcome.SUCCESS_NO_CANDIDATES
-    if any(result.status is SourceRunStatus.PARTIAL for result in results):
+    if any(result.status is not SourceRunStatus.SUCCESS for result in results):
         return RunOutcome.PARTIAL_SUCCESS
     return RunOutcome.SUCCESS
