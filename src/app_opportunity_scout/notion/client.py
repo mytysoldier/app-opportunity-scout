@@ -43,9 +43,12 @@ _SCOUT_PROPERTY_TYPES = {
 class NotionCandidateRepositoryError(RuntimeError):
     """A stable error that never contains Notion responses or credentials."""
 
-    def __init__(self, error_code: ErrorCode) -> None:
+    def __init__(
+        self, error_code: ErrorCode, created_candidates: tuple[CreatedCandidate, ...] = ()
+    ) -> None:
         super().__init__(error_code.value)
         self.error_code = error_code
+        self.created_candidates = created_candidates
 
 
 class NotionSettings:
@@ -157,9 +160,13 @@ class NotionCandidateRepository:
                 )
             return tuple(created)
         except httpx.HTTPError:
-            raise NotionCandidateRepositoryError(ErrorCode.NOTION_REQUEST_FAILED) from None
+            raise NotionCandidateRepositoryError(
+                ErrorCode.NOTION_REQUEST_FAILED, tuple(created)
+            ) from None
         except (TypeError, ValueError):
-            raise NotionCandidateRepositoryError(ErrorCode.NOTION_INVALID_RESPONSE) from None
+            raise NotionCandidateRepositoryError(
+                ErrorCode.NOTION_INVALID_RESPONSE, tuple(created)
+            ) from None
 
     @property
     def _data_source_url(self) -> str:

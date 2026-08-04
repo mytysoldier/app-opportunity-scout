@@ -59,6 +59,10 @@ existing_apps: []
 
 GitHub Actionsでは次の設定を使用します。
 
+ワークフローは毎週月曜 7:17 JST（`17 22 * * 0`）に実行され、障害復旧・確認用に
+`workflow_dispatch` も利用できます。初回実行では履歴専用の `scout-data` ブランチを作成します。
+リポジトリ設定で Actions の **Read and write permissions** を許可してください。
+
 ### Secrets
 
 - `OPENAI_API_KEY`

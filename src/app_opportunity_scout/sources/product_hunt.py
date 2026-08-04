@@ -67,6 +67,17 @@ class ProductHuntSource:
 
         try:
             edges = self._fetch_post_edges(context.observed_at)
+        except httpx.HTTPStatusError as error:
+            error_code = (
+                ErrorCode.PRODUCT_HUNT_AUTH_INVALID
+                if error.response.status_code in {401, 403}
+                else ErrorCode.PRODUCT_HUNT_HTTP_ERROR
+            )
+            return SourceResult(
+                source=MarketSourceName.PRODUCT_HUNT,
+                status=SourceRunStatus.FAILED,
+                error_code=error_code,
+            )
         except httpx.HTTPError:
             return SourceResult(
                 source=MarketSourceName.PRODUCT_HUNT,

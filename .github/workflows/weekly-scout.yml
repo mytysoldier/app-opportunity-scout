@@ -1,0 +1,66 @@
+name: Weekly App Opportunity Scout
+
+on:
+  schedule:
+    - cron: "17 22 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: app-opportunity-scout
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.7.13"
+      - name: Prepare scout-data checkout
+        shell: bash
+        run: |
+          if git ls-remote --exit-code --heads origin scout-data; then
+            git fetch origin scout-data:scout-data
+            git worktree add ../scout-data scout-data
+          else
+            git worktree add --orphan ../scout-data
+            git -C ../scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit --allow-empty -m "Initialize scout-data history"
+            git -C ../scout-data push origin scout-data
+          fi
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Run weekly Scout
+        env:
+          SCOUT_DATA_DIR: ../scout-data
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          PRODUCT_HUNT_TOKEN: ${{ secrets.PRODUCT_HUNT_TOKEN }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ vars.NOTION_DATA_SOURCE_ID }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: uv run python -m app_opportunity_scout
+      - name: Commit snapshot history
+        if: always()
+        shell: bash
+        run: |
+          git -C ../scout-data add snapshots
+          if ! git -C ../scout-data diff --cached --quiet; then
+            git -C ../scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit -m "Update Scout snapshot"
+            git -C ../scout-data push origin scout-data
+          fi
+      - name: Upload run artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scout-run-${{ github.run_id }}
+          path: ../scout-data/snapshots
+          retention-days: 30
+          if-no-files-found: warn
