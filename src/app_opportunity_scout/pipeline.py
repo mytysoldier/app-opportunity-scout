@@ -65,6 +65,36 @@ class FetchContext:
         self.observed_at = observed_at
 
 
+def notify_configuration_failure(client: httpx.Client, actions_url: HttpUrl) -> None:
+    """Send a safe profile/configuration failure report when Slack is available."""
+    run_id = str(uuid4())
+    summary = RunSummary(run_id=run_id, outcome=RunOutcome.FAILED, source_results=())
+    report = SlackRunReport(
+        summary=summary,
+        generated_count=0,
+        duplicate_count=0,
+        uncertain_duplicate_count=0,
+        insufficient_evidence_count=0,
+        threshold_rejection_count=0,
+        registration_limit_count=0,
+        actions_url=actions_url,
+        failed_stage="configuration",
+        failure_code=ErrorCode.CONFIG_INVALID.value,
+    )
+    try:
+        SlackNotifier(client, SlackSettings.from_environment()).send(report)
+    except SlackNotificationError as error:
+        logger.error(
+            "Slack notification failed",
+            extra={
+                "run_id": run_id,
+                "stage": "notifications",
+                "event": "slack_notification_failed",
+                "error_code": error.error_code,
+            },
+        )
+
+
 class WeeklyPipeline:
     """Run the market-to-Notion flow and always attempt one Slack notification."""
 

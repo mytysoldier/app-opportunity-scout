@@ -4,6 +4,7 @@ from pytest import MonkeyPatch
 
 from app_opportunity_scout import __main__
 from app_opportunity_scout.config import ProfileConfigError
+from app_opportunity_scout.errors import ErrorCode
 
 
 def test_main_loads_default_profile(monkeypatch: MonkeyPatch) -> None:
@@ -36,11 +37,18 @@ def test_main_loads_default_profile(monkeypatch: MonkeyPatch) -> None:
 
 
 def test_main_returns_configuration_error_exit_code(monkeypatch: MonkeyPatch) -> None:
+    notified_codes: list[ErrorCode] = []
     monkeypatch.setattr(__main__, "configure_logging", lambda: None)
 
     def raise_config_error(_: Path) -> None:
         raise ProfileConfigError("Profile validation failed")
 
     monkeypatch.setattr(__main__, "load_profile", raise_config_error)
+    monkeypatch.setattr(
+        __main__,
+        "notify_configuration_failure",
+        lambda _, __, error_code=ErrorCode.CONFIG_INVALID: notified_codes.append(error_code),
+    )
 
     assert __main__.main() == 2
+    assert notified_codes == [ErrorCode.CONFIG_INVALID]
