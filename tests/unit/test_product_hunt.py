@@ -152,6 +152,16 @@ def test_fetch_returns_failed_result_for_http_error() -> None:
 
 
 @respx.mock
+def test_fetch_returns_auth_error_for_rejected_token() -> None:
+    respx.post(PRODUCT_HUNT_GRAPHQL_URL).mock(return_value=httpx.Response(401))
+
+    result = ProductHuntSource(httpx.Client(), token="invalid-token").fetch(FetchContext())
+
+    assert result.status is SourceRunStatus.FAILED
+    assert result.error_code == ErrorCode.PRODUCT_HUNT_AUTH_INVALID
+
+
+@respx.mock
 def test_fetch_returns_failed_result_for_graphql_error_or_invalid_response() -> None:
     respx.post(PRODUCT_HUNT_GRAPHQL_URL).mock(
         return_value=httpx.Response(200, json={"errors": [{"message": "bad request"}]})

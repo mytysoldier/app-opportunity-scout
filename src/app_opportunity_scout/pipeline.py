@@ -14,6 +14,7 @@ from app_opportunity_scout.ai.client import (
     CandidateGenerator,
     OpenAISettings,
 )
+from app_opportunity_scout.ai.schemas import EvaluatedCandidate
 from app_opportunity_scout.config import UserProfile
 from app_opportunity_scout.domain.models import (
     RunOutcome,
@@ -40,7 +41,7 @@ from app_opportunity_scout.notion.client import (
     NotionSettings,
 )
 from app_opportunity_scout.notion.duplicates import DuplicateAssessmentError, DuplicateAssessor
-from app_opportunity_scout.notion.registration import RegistrationRequest
+from app_opportunity_scout.notion.registration import CreatedCandidate, RegistrationRequest
 from app_opportunity_scout.selection import select_market_items
 from app_opportunity_scout.sources.apple import AppleRankingSource
 from app_opportunity_scout.sources.product_hunt import ProductHuntSource
@@ -145,6 +146,11 @@ class WeeklyPipeline:
                 AppleRankingSource(self._client).fetch(context),
                 ProductHuntSource(self._client, token=product_hunt_token).fetch(context),
             )
+            if any(
+                result.error_code == ErrorCode.PRODUCT_HUNT_AUTH_INVALID
+                for result in source_results
+            ):
+                raise PipelineFailure("configuration", ErrorCode.PRODUCT_HUNT_AUTH_INVALID.value, 2)
             if all(result.status is SourceRunStatus.FAILED for result in source_results):
                 raise PipelineFailure("market_sources", "all_market_sources_failed", 3)
 
@@ -217,22 +223,16 @@ class WeeklyPipeline:
                 and request.duplicate_assessment.registration_allowed
             ]
             limit_count = max(0, len(eligible) - 3)
-            try:
-                created = repository.create_selected(requests)
-            except NotionCandidateRepositoryError as error:
-                raise PipelineFailure("notion_registration", error.error_code.value, 5) from error
             by_id = {
                 assessment.candidate_id: candidate
                 for candidate, assessment in zip(generated, assessments, strict=True)
             }
-            registered = tuple(
-                RegisteredCandidateNotification(
-                    title=by_id[item.candidate_id].draft.title,
-                    score=by_id[item.candidate_id].score_summary.total_score,
-                    notion_url=item.page_url,
-                )
-                for item in created
-            )
+            try:
+                created = repository.create_selected(requests)
+            except NotionCandidateRepositoryError as error:
+                registered = _registered_notifications(error.created_candidates, by_id)
+                raise PipelineFailure("notion_registration", error.error_code.value, 5) from error
+            registered = _registered_notifications(created, by_id)
         except PipelineFailure as error:
             failure = error
             _log_failure(run_id, error)
@@ -325,4 +325,17 @@ def _log_failure(run_id: str, failure: PipelineFailure) -> None:
             "event": "pipeline_failed",
             "error_code": failure.error_code,
         },
+    )
+
+
+def _registered_notifications(
+    created: tuple[CreatedCandidate, ...], candidates: dict[str, EvaluatedCandidate]
+) -> tuple[RegisteredCandidateNotification, ...]:
+    return tuple(
+        RegisteredCandidateNotification(
+            title=candidates[item.candidate_id].draft.title,
+            score=candidates[item.candidate_id].score_summary.total_score,
+            notion_url=item.page_url,
+        )
+        for item in created
     )

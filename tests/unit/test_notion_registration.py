@@ -300,3 +300,23 @@ def test_skips_existing_ids_and_creates_each_remaining_candidate_once() -> None:
     assert len(create_route.calls) == 1
     query = json.loads(query_route.calls[0].request.content)
     assert query["filter"]["rich_text"]["equals"] == "scout:v1:existing"
+
+
+@respx.mock
+def test_reports_pages_created_before_a_later_create_failure() -> None:
+    respx.post(f"{NOTION_API_URL}/data-source/query").mock(
+        return_value=httpx.Response(200, json={"results": []})
+    )
+    respx.post("https://api.notion.com/v1/pages").mock(
+        side_effect=[
+            httpx.Response(200, json={"url": "https://notion.so/first"}),
+            httpx.Response(500),
+        ]
+    )
+    repository = NotionCandidateRepository(httpx.Client(), NotionSettings("token", "data-source"))
+
+    with pytest.raises(NotionCandidateRepositoryError) as error:
+        repository.create_selected((request("scout:v1:first"), request("scout:v1:second")))
+
+    assert error.value.error_code is ErrorCode.NOTION_REQUEST_FAILED
+    assert [item.candidate_id for item in error.value.created_candidates] == ["scout:v1:first"]
