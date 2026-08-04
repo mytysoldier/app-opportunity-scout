@@ -1,5 +1,6 @@
 """Orchestrate the weekly Scout batch in the agreed dependency order."""
 
+import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,6 +45,8 @@ from app_opportunity_scout.selection import select_market_items
 from app_opportunity_scout.sources.apple import AppleRankingSource
 from app_opportunity_scout.sources.product_hunt import ProductHuntSource
 
+logger = logging.getLogger(__name__)
+
 
 class PipelineFailure(RuntimeError):
     """A stable failure that records only the stage and safe error code."""
@@ -87,6 +90,11 @@ class WeeklyPipeline:
         failure: PipelineFailure | None = None
         notifier: SlackNotifier | None = None
         try:
+            try:
+                slack_settings = SlackSettings.from_environment()
+            except SlackNotificationError as error:
+                raise PipelineFailure("configuration", error.error_code.value, 2) from error
+            notifier = SlackNotifier(self._client, slack_settings)
             product_hunt_token = os.getenv("PRODUCT_HUNT_TOKEN", "").strip()
             if not product_hunt_token:
                 raise PipelineFailure(
@@ -95,16 +103,12 @@ class WeeklyPipeline:
             try:
                 openai_settings = OpenAISettings.from_environment()
                 notion_settings = NotionSettings.from_environment()
-                slack_settings = SlackSettings.from_environment()
             except CandidateGenerationError as error:
                 raise PipelineFailure("configuration", error.error_code.value, 2) from error
             except NotionCandidateRepositoryError as error:
                 raise PipelineFailure("configuration", error.error_code.value, 2) from error
-            except SlackNotificationError as error:
-                raise PipelineFailure("configuration", error.error_code.value, 2) from error
 
             repository = NotionCandidateRepository(self._client, notion_settings)
-            notifier = SlackNotifier(self._client, slack_settings)
             now = datetime.now(UTC)
             context = FetchContext(now)
             source_results = (
@@ -201,8 +205,10 @@ class WeeklyPipeline:
             )
         except PipelineFailure as error:
             failure = error
+            _log_failure(run_id, error)
         except Exception:
             failure = PipelineFailure("internal", ErrorCode.INTERNAL_ERROR.value, 7)
+            _log_failure(run_id, failure)
 
         outcome = _outcome(source_results, generated_count, failure)
         summary = RunSummary(run_id=run_id, outcome=outcome, source_results=source_results)
@@ -224,6 +230,15 @@ class WeeklyPipeline:
         try:
             notifier.send(report)
         except SlackNotificationError:
+            logger.error(
+                "Slack notification failed",
+                extra={
+                    "run_id": run_id,
+                    "stage": "notifications",
+                    "event": "slack_notification_failed",
+                    "error_code": ErrorCode.SLACK_REQUEST_FAILED,
+                },
+            )
             return 6 if failure is None else failure.exit_code
         return 0 if failure is None else failure.exit_code
 
@@ -263,8 +278,21 @@ def _outcome(
 ) -> RunOutcome:
     if failure is not None:
         return RunOutcome.FAILED
-    if generated_count == 0:
-        return RunOutcome.SUCCESS_NO_CANDIDATES
     if any(result.status is not SourceRunStatus.SUCCESS for result in results):
         return RunOutcome.PARTIAL_SUCCESS
+    if generated_count == 0:
+        return RunOutcome.SUCCESS_NO_CANDIDATES
     return RunOutcome.SUCCESS
+
+
+def _log_failure(run_id: str, failure: PipelineFailure) -> None:
+    """Log only safe diagnostics needed when notification delivery also fails."""
+    logger.error(
+        "Pipeline failed",
+        extra={
+            "run_id": run_id,
+            "stage": failure.stage,
+            "event": "pipeline_failed",
+            "error_code": failure.error_code,
+        },
+    )
