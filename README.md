@@ -149,7 +149,7 @@ Scout自体は非商用ですが、Scoutが提案する候補アプリには収�
 12. #25 Sandbox連携設定と実E2E検証
 13. #26 既存Notionアプリ候補DBへの登録対応
 
-要件の原本は[Notionの要件定義](https://app.notion.com/p/3a363c1fa4b38154b76bdae59dd5a17c)、確定した設計判断は[Issue #1](https://github.com/mytysoldier/app-opportunity-scout/issues/1)で管理しています。
+要件の原本は非公開のNotionで管理し、公開可能な確定設計は[Issue #1](https://github.com/mytysoldier/app-opportunity-scout/issues/1)で管理しています。
 
 ## AIエージェント向けルール
 
