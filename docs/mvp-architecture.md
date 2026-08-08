@@ -85,28 +85,22 @@ src/app_opportunity_scout/
 │   └── prompts.py
 ├── notion/
 │   ├── client.py
-│   ├── mapper.py
+│   ├── registration.py
 │   └── duplicates.py
 └── notifications/
     └── slack.py
 
 config/profile.yaml
 tests/unit/
-tests/integration/
-tests/fixtures/
 ```
 
 依存方向:
 
 ```text
-__main__ → pipeline → ports / domain
-                       ↑
-      sources・history・ai・notion・notifications
+__main__ → pipeline → config / domain / sources / history / ai / notion / notifications
 ```
 
 - `domain`は外部SDK、HTTP、設定を参照しない
-- adapterは`domain`の型と自身のportに依存する
-- adapter同士を直接importしない
 - `pipeline`が処理順、部分失敗、中断を調停する
 - Git操作、Artifact upload、Actions concurrencyはworkflowの責務とする
 
@@ -153,15 +147,15 @@ existing_apps: []
 
 ```text
 MarketSource.fetch(context) -> SourceResult
-HistoryRepository.load_before(date) -> SnapshotHistory
+HistoryRepository.load_before(date) -> tuple[SnapshotV1, ...]
 HistoryRepository.save(snapshot) -> Path
-CandidateGenerator.generate(input) -> CandidateBatch
-CandidateRepository.list_all() -> tuple[ExistingCandidate, ...]
-CandidateRepository.exists(candidate_id) -> bool
-CandidateRepository.create(candidate) -> CreatedCandidate
+CandidateGenerator.generate(profile, items, growth_metrics) -> tuple[EvaluatedCandidate, ...]
+NotionCandidateRepository.list_all() -> tuple[ExistingCandidate, ...]
+NotionCandidateRepository.ensure_scout_properties() -> None
+NotionCandidateRepository.create_selected(requests) -> tuple[CreatedCandidate, ...]
 DuplicateAssessor.assess(candidates, existing) -> tuple[DuplicateAssessment, ...]
-Notifier.send(summary) -> None
-Pipeline.run() -> RunSummary
+SlackNotifier.send(report) -> None
+WeeklyPipeline.run() -> int
 ```
 
 外部サービス固有のレスポンスをportの外へ漏らさず、Pydanticモデルへ正規化して返します。
@@ -452,7 +446,7 @@ Scoutが設定する主な項目:
 11. 登録最低ラインを適用し、最大3件を選択
 12. Notionへ1件ずつ作成
 13. Slackへ通知
-14. `RunSummary`を確定
+14. `RunSummary`を確定し、Slack通知の結果を終了コードに反映
 
 snapshotはOpenAI／Notion処理より前に保存します。snapshot保存、OpenAI、Notion全件取得、Notion作成の失敗はfatal errorです。候補0件、登録0件、1 sourceだけの成功は正常終了です。
 
@@ -489,7 +483,7 @@ fatal error発生後も、Slack設定が利用できる場合は失敗通知を1
 - `cancel-in-progress: false`
 - `permissions: contents: write`
 - actionsはfull commit SHAでpin
-- mainと`scout-data`を別directoryへcheckout
+- mainのcheckoutと`scout-data`用git worktreeを分離
 - アプリへ`SCOUT_DATA_DIR`を渡す
 - workflowが`scout-data`を非forceでcommit／push
 - Artifactは`if: always()`、保持30日
@@ -512,13 +506,12 @@ uv build
 
 テスト方針:
 
-- unit: 正規化、選別、ID、採点再計算、growth unknown、閾値、mapping
-- integration: `respx` fixtureによる外部API、pagination、部分失敗、秘密値非露出
-- contract: OpenAI Pydantic schema、snapshot v1 fixture、Notion property mapping
-- E2E: sandbox用Notion DB／Slack channelから`workflow_dispatch`を2回実行し、2回目の重複登録が0件であること
+- unit: 正規化、選別、ID、採点再計算、growth unknown、閾値、mapping、`respx`による外部API応答
+- contract: OpenAI Pydantic schema、snapshot v1、Notion property mapping
+- E2E: 連携済みの既存Notionアプリ候補DBとSlackに対して`workflow_dispatch`を実行し、既登録の`Scout候補ID`を再登録しないこと。市場データは変動するため、異なる候補が追加されることは許容する
 - 通常のunit testでは実APIを呼ばない
 
-## 17. 実装順
+## 17. 完了済みの実装順
 
 1. #2 Python基盤とユーザープロフィール
 2. #3 Apple Source
@@ -531,8 +524,10 @@ uv build
 9. #10 Slack通知
 10. #11 GitHub Actions統合
 11. #12 E2E検証
+12. #25 Sandbox連携設定と実E2E検証
+13. #26 既存Notionアプリ候補DBへの登録対応
 
-1 IssueずつbranchとPRを完了して次へ進みます。
+実装IssueはbranchとPRを完了してから次へ進めています。#25は外部設定・運用として完了し、コード変更はありません。
 
 ## 18. MVPで作らないもの
 
