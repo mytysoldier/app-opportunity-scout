@@ -268,6 +268,13 @@ def run_pipeline(tmp_path: Path) -> int:
 def test_e2e_registers_at_most_three_and_is_idempotent(
     monkeypatch: MonkeyPatch, tmp_path: Path
 ) -> None:
+    class FrozenDateTime:
+        @classmethod
+        def now(cls, tz: object) -> datetime:
+            assert tz is UTC
+            return datetime(2026, 8, 8, tzinfo=UTC)
+
+    monkeypatch.setattr("app_opportunity_scout.pipeline.datetime", FrozenDateTime)
     reports, created_ids = configure_pipeline_fakes(
         monkeypatch,
         source_results=(
