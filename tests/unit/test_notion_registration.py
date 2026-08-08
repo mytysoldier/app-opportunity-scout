@@ -123,17 +123,24 @@ def test_maps_candidate_and_audit_details_without_human_only_properties() -> Non
     assert payload["parent"] == {"type": "data_source_id", "data_source_id": "data-source"}
     properties = payload["properties"]
     assert properties["ステータス"]["status"]["name"] == "未着手"
+    assert properties["アプリ名"]["title"][0]["text"]["content"] == "Meeting decisions"
+    assert properties["需要"] == {"number": 9}
+    assert properties["収益性"] == {"number": 7}
+    assert properties["対象"] == {"multi_select": [{"name": "Web"}]}
     assert properties["登録元"]["select"]["name"] == "App Opportunity Scout"
     assert properties["Scout候補ID"]["rich_text"][0]["text"]["content"] == "scout:v1:one"
     assert properties["Scout総合点"] == {"number": 85}
     assert "区分" not in properties
     assert "公開優先度" not in properties
+    assert "収益化方針" not in properties
     content = "\n".join(
         block[block["type"]]["rich_text"][0]["text"]["content"] for block in payload["children"]
     )
     assert "https://example.com/evidence" in content
     assert "Users connect their calendar." in content
     assert "80.0%" in content
+    assert "AI活用度: 6/10 — Summarize meeting notes" in content
+    assert "想定ユーザー: Small teams" in content
     assert "https://github.com/example/repo/actions/runs/1" in content
 
 
@@ -154,9 +161,15 @@ def test_splits_long_property_and_block_text_to_notion_limit() -> None:
 
     payload = create_page_payload(long_request, "data-source")
 
-    title = payload["properties"]["名前"]["title"]
+    title = payload["properties"]["アプリ名"]["title"]
     assert [len(fragment["text"]["content"]) for fragment in title] == [2_000, 1]
-    assumptions = payload["children"][6]["paragraph"]["rich_text"]
+    assumptions_heading_index = next(
+        index
+        for index, block in enumerate(payload["children"])
+        if block["type"] == "heading_2"
+        and block["heading_2"]["rich_text"][0]["text"]["content"] == "仮定"
+    )
+    assumptions = payload["children"][assumptions_heading_index + 1]["paragraph"]["rich_text"]
     assert all(
         len(fragment["text"]["content"]) <= NOTION_RICH_TEXT_CONTENT_LIMIT
         for fragment in assumptions
@@ -211,6 +224,24 @@ def test_rejects_property_values_exceeding_notion_array_limit() -> None:
         create_page_payload(long_request, "data-source")
 
 
+def test_rejects_platform_without_an_existing_app_candidate_option() -> None:
+    base_request = request()
+    unsupported_request = base_request.model_copy(
+        update={
+            "candidate": base_request.candidate.model_copy(
+                update={
+                    "draft": base_request.candidate.draft.model_copy(
+                        update={"recommended_platform": "desktop"}
+                    )
+                }
+            )
+        }
+    )
+
+    with pytest.raises(ValueError, match="recommended platform"):
+        create_page_payload(unsupported_request, "data-source")
+
+
 @respx.mock
 def test_rejects_oversized_utf8_create_request_before_posting() -> None:
     base_request = request()
@@ -248,7 +279,23 @@ def test_adds_only_missing_scout_schema_properties() -> None:
     respx.get(data_source_url).mock(
         return_value=httpx.Response(
             200,
-            json={"properties": {"Scout候補ID": {"type": "rich_text"}}},
+            json={
+                "properties": {
+                    "アプリ名": {"type": "title"},
+                    "ステータス": {"type": "status"},
+                    "登録日": {"type": "date"},
+                    "需要": {"type": "number"},
+                    "自分利用": {"type": "number"},
+                    "開発速度": {"type": "number"},
+                    "収益性": {"type": "number"},
+                    "収益化案": {"type": "rich_text"},
+                    "AI活用度": {"type": "number"},
+                    "対象": {"type": "multi_select"},
+                    "概要": {"type": "rich_text"},
+                    "次アクション": {"type": "rich_text"},
+                    "Scout候補ID": {"type": "rich_text"},
+                }
+            },
         )
     )
     patch_route = respx.patch(data_source_url).mock(return_value=httpx.Response(200, json={}))

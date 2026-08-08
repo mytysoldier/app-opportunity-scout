@@ -60,28 +60,24 @@ def registration_candidates(
 
 
 def create_page_payload(request: RegistrationRequest, data_source_id: str) -> dict[str, Any]:
-    """Map a selected candidate to the agreed Notion properties and page blocks."""
+    """Map a selected candidate to the existing app-candidate data source and detail page."""
     draft = request.candidate.draft
     scores = draft.scores
     assessment = request.duplicate_assessment
     properties: dict[str, Any] = {
-        "名前": _title(draft.title),
+        "アプリ名": _title(draft.title),
         "ステータス": {"status": {"name": "未着手"}},
         "登録元": {"select": {"name": SCOUT_SOURCE_NAME}},
         "Scout候補ID": _rich_text(assessment.candidate_id),
         "Scout総合点": {"number": request.candidate.score_summary.total_score},
         "登録日": {"date": {"start": request.registered_on.isoformat()}},
-        "市場需要": {"number": scores.market_demand},
-        "成長性・トレンド": {"number": scores.growth_trend},
-        "差別化余地": {"number": scores.differentiation},
+        "需要": {"number": scores.market_demand},
         "自分利用": {"number": scores.personal_use},
         "開発速度": {"number": scores.development_speed},
-        "学習・発信価値": {"number": scores.learning_and_sharing},
-        "収益化評価": {"number": draft.monetization_score},
+        "収益性": {"number": draft.monetization_score},
         "収益化案": _rich_text(draft.monetization_idea),
         "AI活用度": {"number": draft.ai_usage_score},
-        "AI活用案": _rich_text(draft.ai_usage_idea),
-        "対象": _rich_text(draft.target_user),
+        "対象": {"multi_select": [{"name": _platform_option(draft.recommended_platform)}]},
         "概要": _rich_text(draft.solution_summary),
         "次アクション": _rich_text("候補の課題と根拠を確認し、MVPの検証方針を決める。"),
     }
@@ -111,8 +107,18 @@ def _page_children(request: RegistrationRequest) -> list[dict[str, Any]]:
     )
     children = [
         _heading("Scout評価"),
+        *_paragraphs(f"需要: {draft.scores.market_demand}/10"),
         *_paragraphs(f"成長性・トレンド: {growth_text}"),
         *_paragraphs(f"差別化余地: {draft.scores.differentiation}/10"),
+        *_paragraphs(f"自分利用: {draft.scores.personal_use}/10"),
+        *_paragraphs(f"開発速度: {draft.scores.development_speed}/10"),
+        *_paragraphs(f"学習・発信価値: {draft.scores.learning_and_sharing}/10"),
+        *_paragraphs(f"収益性: {draft.monetization_score}/10 — {draft.monetization_idea}"),
+        *_paragraphs(f"AI活用度: {draft.ai_usage_score}/10 — {draft.ai_usage_idea}"),
+        _heading("候補の概要"),
+        *_paragraphs(f"想定ユーザー: {draft.target_user}"),
+        *_paragraphs(f"課題: {draft.problem}"),
+        *_paragraphs(f"解決策: {draft.solution_summary}"),
         _heading("市場根拠"),
         *_paragraphs(evidence),
         _heading("仮定"),
@@ -129,6 +135,15 @@ def _page_children(request: RegistrationRequest) -> list[dict[str, Any]]:
     if len(children) > NOTION_RICH_TEXT_ARRAY_LIMIT:
         raise ValueError("Notion page has too many blocks")
     return children
+
+
+def _platform_option(platform: str) -> str:
+    """Map the generated platform to an existing アプリ候補 multi-select option."""
+    options = {"ios": "iOS", "android": "Android", "web": "Web", "ai": "AI"}
+    try:
+        return options[platform.casefold()]
+    except KeyError:
+        raise ValueError("recommended platform is not supported by アプリ候補") from None
 
 
 def _title(value: str) -> dict[str, Any]:
