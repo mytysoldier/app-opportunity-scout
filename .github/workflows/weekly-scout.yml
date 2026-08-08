@@ -29,17 +29,17 @@ jobs:
         run: |
           if git ls-remote --exit-code --heads origin scout-data; then
             git fetch origin scout-data:scout-data
-            git worktree add ../scout-data scout-data
+            git worktree add scout-data scout-data
           else
-            git worktree add --orphan ../scout-data
-            git -C ../scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit --allow-empty -m "Initialize scout-data history"
-            git -C ../scout-data push origin scout-data
+            git worktree add --orphan scout-data
+            git -C scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit --allow-empty -m "Initialize scout-data history"
+            git -C scout-data push origin scout-data
           fi
       - name: Install dependencies
         run: uv sync --frozen
       - name: Run weekly Scout
         env:
-          SCOUT_DATA_DIR: ../scout-data
+          SCOUT_DATA_DIR: scout-data
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           PRODUCT_HUNT_TOKEN: ${{ secrets.PRODUCT_HUNT_TOKEN }}
@@ -51,16 +51,18 @@ jobs:
         if: always()
         shell: bash
         run: |
-          git -C ../scout-data add snapshots
-          if ! git -C ../scout-data diff --cached --quiet; then
-            git -C ../scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit -m "Update Scout snapshot"
-            git -C ../scout-data push origin scout-data
+          if [[ -d scout-data/snapshots ]]; then
+            git -C scout-data add snapshots
+          fi
+          if ! git -C scout-data diff --cached --quiet; then
+            git -C scout-data -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot] commit -m "Update Scout snapshot"
+            git -C scout-data push origin scout-data
           fi
       - name: Upload run artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: scout-run-${{ github.run_id }}
-          path: ../scout-data/snapshots
+          path: scout-data/snapshots
           retention-days: 30
           if-no-files-found: warn
