@@ -14,18 +14,26 @@ from app_opportunity_scout.notion.client import (
 )
 
 
-def page(url: str, *, candidate_id: str | None = None) -> dict[str, object]:
+def page(
+    url: str, *, candidate_id: str | None = None, scout_overview: bool = False
+) -> dict[str, object]:
     return {
         "url": url,
         "properties": {
             "名前": {"type": "title", "title": [{"plain_text": "Meeting decisions"}]},
-            "対象": {
-                "type": "rich_text",
-                "rich_text": [{"plain_text": "Small teams"}],
-            },
             "概要": {
                 "type": "rich_text",
-                "rich_text": [{"plain_text": "Turn notes into assigned decisions"}],
+                "rich_text": [
+                    {
+                        "plain_text": (
+                            "課題: Teams lose decisions\n"
+                            "想定ユーザー: Small teams\n"
+                            "解決策: Turn notes into assigned decisions"
+                            if scout_overview
+                            else "Turn notes into assigned decisions"
+                        )
+                    }
+                ],
             },
             "Scout候補ID": {
                 "type": "rich_text",
@@ -42,7 +50,13 @@ def test_lists_all_notion_pages_including_manual_candidates() -> None:
             httpx.Response(
                 200,
                 json={
-                    "results": [page("https://notion.so/one", candidate_id="scout:v1:one")],
+                    "results": [
+                        page(
+                            "https://notion.so/one",
+                            candidate_id="scout:v1:one",
+                            scout_overview=True,
+                        )
+                    ],
                     "has_more": True,
                     "next_cursor": "next",
                 },
@@ -70,7 +84,7 @@ def test_lists_all_notion_pages_including_manual_candidates() -> None:
     assert candidates[0].scout_candidate_id == "scout:v1:one"
     assert candidates[1].scout_candidate_id is None
     assert candidates[0].target_user == "Small teams"
-    assert candidates[0].problem == "Turn notes into assigned decisions"
+    assert candidates[0].problem == "Teams lose decisions"
     assert candidates[0].solution_summary == "Turn notes into assigned decisions"
     assert route.calls[0].request.headers["Notion-Version"] == NOTION_VERSION
     assert json.loads(route.calls[1].request.content)["start_cursor"] == "next"

@@ -249,12 +249,14 @@ def _to_existing_candidate(page: dict[str, object]) -> ExistingCandidate:
     properties = page["properties"]
     if not isinstance(page_url, str) or not page_url or not isinstance(properties, dict):
         raise ValueError("Notion page lacks required fields")
+    overview = _plain_text(properties.get("概要"))
+    problem, target_user, solution_summary = _overview_fields(overview)
     return ExistingCandidate(
         page_url=page_url,
         title=_title(properties),
-        problem=_plain_text(properties.get("概要")),
-        target_user=_plain_text(properties.get("対象")),
-        solution_summary=_plain_text(properties.get("概要")),
+        problem=problem,
+        target_user=target_user,
+        solution_summary=solution_summary,
         scout_candidate_id=_plain_text(properties.get("Scout候補ID")) or None,
     )
 
@@ -282,3 +284,19 @@ def _plain_text(property_value: object) -> str:
         for fragment in fragments
         if isinstance(fragment, dict) and isinstance(fragment.get("plain_text"), str)
     ).strip()
+
+
+def _overview_fields(overview: str) -> tuple[str, str, str]:
+    """Read the structured overview stored for Scout pages, with a legacy fallback."""
+    lines = overview.splitlines()
+    prefixes = ("課題: ", "想定ユーザー: ", "解決策: ")
+    if len(lines) == len(prefixes) and all(
+        line.startswith(prefix) for line, prefix in zip(lines, prefixes, strict=True)
+    ):
+        problem, target_user, solution_summary = lines
+        return (
+            problem.removeprefix("課題: "),
+            target_user.removeprefix("想定ユーザー: "),
+            solution_summary.removeprefix("解決策: "),
+        )
+    return overview, "", overview

@@ -127,6 +127,11 @@ def test_maps_candidate_and_audit_details_without_human_only_properties() -> Non
     assert properties["需要"] == {"number": 9}
     assert properties["収益性"] == {"number": 7}
     assert properties["対象"] == {"multi_select": [{"name": "Web"}]}
+    assert properties["概要"]["rich_text"][0]["text"]["content"] == (
+        "課題: Teams lose decisions made in meetings\n"
+        "想定ユーザー: Small teams\n"
+        "解決策: Turn notes into assigned decisions"
+    )
     assert properties["登録元"]["select"]["name"] == "App Opportunity Scout"
     assert properties["Scout候補ID"]["rich_text"][0]["text"]["content"] == "scout:v1:one"
     assert properties["Scout総合点"] == {"number": 85}

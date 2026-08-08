@@ -78,7 +78,9 @@ def create_page_payload(request: RegistrationRequest, data_source_id: str) -> di
         "収益化案": _rich_text(draft.monetization_idea),
         "AI活用度": {"number": draft.ai_usage_score},
         "対象": {"multi_select": [{"name": _platform_option(draft.recommended_platform)}]},
-        "概要": _rich_text(draft.solution_summary),
+        "概要": _rich_text(
+            _overview_text(draft.problem, draft.target_user, draft.solution_summary)
+        ),
         "次アクション": _rich_text("候補の課題と根拠を確認し、MVPの検証方針を決める。"),
     }
     return {
@@ -144,6 +146,21 @@ def _platform_option(platform: str) -> str:
         return options[platform.casefold()]
     except KeyError:
         raise ValueError("recommended platform is not supported by アプリ候補") from None
+
+
+def _overview_text(problem: str, target_user: str, solution_summary: str) -> str:
+    """Keep duplicate-comparison fields in the query-visible existing overview property."""
+    return "\n".join(
+        (
+            f"課題: {_one_line(problem)}",
+            f"想定ユーザー: {_one_line(target_user)}",
+            f"解決策: {_one_line(solution_summary)}",
+        )
+    )
+
+
+def _one_line(value: str) -> str:
+    return " ".join(value.split())
 
 
 def _title(value: str) -> dict[str, Any]:
