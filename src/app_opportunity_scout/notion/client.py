@@ -39,6 +39,21 @@ _SCOUT_PROPERTY_TYPES = {
     "Scout総合点": "number",
 }
 
+_CANDIDATE_PROPERTY_TYPES = {
+    "アプリ名": "title",
+    "ステータス": "status",
+    "登録日": "date",
+    "需要": "number",
+    "自分利用": "number",
+    "開発速度": "number",
+    "収益性": "number",
+    "収益化案": "rich_text",
+    "AI活用度": "number",
+    "対象": "multi_select",
+    "概要": "rich_text",
+    "次アクション": "rich_text",
+}
+
 
 class NotionCandidateRepositoryError(RuntimeError):
     """A stable error that never contains Notion responses or credentials."""
@@ -114,7 +129,8 @@ class NotionCandidateRepository:
             if not isinstance(data, dict) or not isinstance(data.get("properties"), dict):
                 raise ValueError("Notion data source schema is invalid")
             properties = data["properties"]
-            _validate_scout_property_types(properties)
+            _validate_property_types(properties, _CANDIDATE_PROPERTY_TYPES)
+            _validate_property_types(properties, _SCOUT_PROPERTY_TYPES)
             additions = {
                 name: definition
                 for name, definition in _SCOUT_PROPERTY_SCHEMA.items()
@@ -203,11 +219,11 @@ def _request_body_size(payload: dict[str, object]) -> int:
     return len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
-def _validate_scout_property_types(properties: dict[str, object]) -> None:
-    """Reject same-name properties that would make registration filters invalid."""
-    for name, expected_type in _SCOUT_PROPERTY_TYPES.items():
+def _validate_property_types(properties: dict[str, object], expected_types: dict[str, str]) -> None:
+    """Reject missing or incompatible properties required by the registration contract."""
+    for name, expected_type in expected_types.items():
         existing = properties.get(name)
-        if existing is None:
+        if existing is None and name in _SCOUT_PROPERTY_TYPES:
             continue
         if not isinstance(existing, dict) or existing.get("type") != expected_type:
             raise ValueError(f"Notion property {name} has an incompatible type")
@@ -233,12 +249,14 @@ def _to_existing_candidate(page: dict[str, object]) -> ExistingCandidate:
     properties = page["properties"]
     if not isinstance(page_url, str) or not page_url or not isinstance(properties, dict):
         raise ValueError("Notion page lacks required fields")
+    overview = _plain_text(properties.get("概要"))
+    problem, target_user, solution_summary = _overview_fields(overview)
     return ExistingCandidate(
         page_url=page_url,
         title=_title(properties),
-        problem=_plain_text(properties.get("概要")),
-        target_user=_plain_text(properties.get("対象")),
-        solution_summary=_plain_text(properties.get("概要")),
+        problem=problem,
+        target_user=target_user,
+        solution_summary=solution_summary,
         scout_candidate_id=_plain_text(properties.get("Scout候補ID")) or None,
     )
 
@@ -266,3 +284,19 @@ def _plain_text(property_value: object) -> str:
         for fragment in fragments
         if isinstance(fragment, dict) and isinstance(fragment.get("plain_text"), str)
     ).strip()
+
+
+def _overview_fields(overview: str) -> tuple[str, str, str]:
+    """Read the structured overview stored for Scout pages, with a legacy fallback."""
+    lines = overview.splitlines()
+    prefixes = ("課題: ", "想定ユーザー: ", "解決策: ")
+    if len(lines) == len(prefixes) and all(
+        line.startswith(prefix) for line, prefix in zip(lines, prefixes, strict=True)
+    ):
+        problem, target_user, solution_summary = lines
+        return (
+            problem.removeprefix("課題: "),
+            target_user.removeprefix("想定ユーザー: "),
+            solution_summary.removeprefix("解決策: "),
+        )
+    return overview, "", overview
