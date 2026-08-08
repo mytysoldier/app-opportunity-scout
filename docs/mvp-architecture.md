@@ -2,7 +2,7 @@
 
 ## 1. このドキュメントの位置づけ
 
-このドキュメントは、[Notionの要件定義](https://app.notion.com/p/3a363c1fa4b38154b76bdae59dd5a17c)と[設計Issue #1](https://github.com/mytysoldier/app-opportunity-scout/issues/1)で確定したMVP設計を、実装時に参照できる形でリポジトリへ保存したものです。
+このドキュメントは、非公開のNotion要件定義と[設計Issue #1](https://github.com/mytysoldier/app-opportunity-scout/issues/1)で確定したMVP設計を、実装時に参照できる形でリポジトリへ保存したものです。
 
 要件を変更する場合は、先にGitHub Issueで理由と影響範囲を合意し、このドキュメントと関連Issueを同じ変更で更新します。
 

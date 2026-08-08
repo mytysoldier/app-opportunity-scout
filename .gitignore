@@ -1,4 +1,6 @@
 .venv/
+.env
+.env.*
 .coverage
 __pycache__/
 *.py[cod]
