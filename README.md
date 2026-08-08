@@ -114,7 +114,7 @@ uv run pytest --cov=app_opportunity_scout --cov-report=term-missing --cov-fail-u
 uv build
 ```
 
-実装前の現段階では、これらのコマンドに必要なPythonプロジェクト基盤はIssue #2で追加します。
+これらのコマンドは現在の`main`ブランチで実行できます。
 
 ## スコープ外
 
@@ -131,9 +131,9 @@ uv build
 
 Scout自体は非商用ですが、Scoutが提案する候補アプリには収益化案と収益性の評価を含めます。
 
-## 開発ロードマップ
+## 実装済みのロードマップ
 
-実装はGitHub Issue単位で、次の順序で進めます。
+次のIssueはすべて完了しています。
 
 1. #2 Python基盤とユーザープロフィール
 2. #3 Apple Source
@@ -146,6 +146,8 @@ Scout自体は非商用ですが、Scoutが提案する候補アプリには収�
 9. #10 Slack通知
 10. #11 GitHub Actions統合
 11. #12 E2E検証
+12. #25 Sandbox連携設定と実E2E検証
+13. #26 既存Notionアプリ候補DBへの登録対応
 
 要件の原本は[Notionの要件定義](https://app.notion.com/p/3a363c1fa4b38154b76bdae59dd5a17c)、確定した設計判断は[Issue #1](https://github.com/mytysoldier/app-opportunity-scout/issues/1)で管理しています。
 
