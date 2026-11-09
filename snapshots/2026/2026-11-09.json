@@ -1,0 +1,1521 @@
+{
+  "collected_at": "2026-11-09T01:43:34.013465Z",
+  "items": [
+    {
+      "comments_count": null,
+      "published_at": "2026-07-20T20:47:19Z",
+      "rank": 38,
+      "rating": 4.09234,
+      "rating_count": 43630,
+      "source": "apple",
+      "source_item_id": "1001883210",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-27T05:03:32Z",
+      "rank": 70,
+      "rating": 4.41486,
+      "rating_count": 1013924,
+      "source": "apple",
+      "source_item_id": "1039171609",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T17:43:43Z",
+      "rank": 75,
+      "rating": 4.50399,
+      "rating_count": 1834480,
+      "source": "apple",
+      "source_item_id": "1058959277",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T12:17:52Z",
+      "rank": 91,
+      "rating": 4.703,
+      "rating_count": 4165,
+      "source": "apple",
+      "source_item_id": "1060683933",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-16T04:01:14Z",
+      "rank": 85,
+      "rating": 4.60364,
+      "rating_count": 1800650,
+      "source": "apple",
+      "source_item_id": "1088184021",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-28T07:30:18Z",
+      "rank": 98,
+      "rating": 1.70655,
+      "rating_count": 1496,
+      "source": "apple",
+      "source_item_id": "1096040508",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-28T02:01:31Z",
+      "rank": 41,
+      "rating": 4.61608,
+      "rating_count": 52553,
+      "source": "apple",
+      "source_item_id": "1107467189",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-20T23:42:49Z",
+      "rank": 18,
+      "rating": 4.73379,
+      "rating_count": 739298,
+      "source": "apple",
+      "source_item_id": "1113037275",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-10T06:00:32Z",
+      "rank": 68,
+      "rating": 4.34166,
+      "rating_count": 975507,
+      "source": "apple",
+      "source_item_id": "1138196572",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-28T02:08:08Z",
+      "rank": 76,
+      "rating": 4.5076,
+      "rating_count": 511636,
+      "source": "apple",
+      "source_item_id": "1139755229",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T01:53:10Z",
+      "rank": 55,
+      "rating": 2.24188,
+      "rating_count": 8682,
+      "source": "apple",
+      "source_item_id": "1153448703",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-20T02:00:05Z",
+      "rank": 29,
+      "rating": 2.15265,
+      "rating_count": 32518,
+      "source": "apple",
+      "source_item_id": "1156875272",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T10:18:37Z",
+      "rank": 49,
+      "rating": 4.5839,
+      "rating_count": 10233,
+      "source": "apple",
+      "source_item_id": "1223471316",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T22:07:18Z",
+      "rank": 64,
+      "rating": 4.6147,
+      "rating_count": 1714774,
+      "source": "apple",
+      "source_item_id": "1235601864",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-09T01:04:24Z",
+      "rank": 36,
+      "rating": 4.64761,
+      "rating_count": 904940,
+      "source": "apple",
+      "source_item_id": "1254341709",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-29T00:44:22Z",
+      "rank": 46,
+      "rating": 4.5808,
+      "rating_count": 89449,
+      "source": "apple",
+      "source_item_id": "1272481966",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T08:01:01Z",
+      "rank": 79,
+      "rating": 3.69453,
+      "rating_count": 31578,
+      "source": "apple",
+      "source_item_id": "1313147771",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T00:34:18Z",
+      "rank": 74,
+      "rating": 4.47917,
+      "rating_count": 648031,
+      "source": "apple",
+      "source_item_id": "1328132872",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T02:47:36Z",
+      "rank": 84,
+      "rating": 4.56034,
+      "rating_count": 93522,
+      "source": "apple",
+      "source_item_id": "1345275897",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-29T05:17:36Z",
+      "rank": 23,
+      "rating": 4.04714,
+      "rating_count": 125033,
+      "source": "apple",
+      "source_item_id": "1416481094",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-28T00:34:38Z",
+      "rank": 37,
+      "rating": 4.63231,
+      "rating_count": 2489739,
+      "source": "apple",
+      "source_item_id": "1435783608",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-01T09:04:06Z",
+      "rank": 50,
+      "rating": 4.705,
+      "rating_count": 349996,
+      "source": "apple",
+      "source_item_id": "1446075923",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-08-07T05:00:28Z",
+      "rank": 81,
+      "rating": 3.42228,
+      "rating_count": 7765,
+      "source": "apple",
+      "source_item_id": "1456118550",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-22T01:12:28Z",
+      "rank": 48,
+      "rating": 3.65625,
+      "rating_count": 256,
+      "source": "apple",
+      "source_item_id": "1466755724",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-17T02:03:41Z",
+      "rank": 9,
+      "rating": 4.63432,
+      "rating_count": 9161,
+      "source": "apple",
+      "source_item_id": "1472338480",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-27T00:34:04Z",
+      "rank": 13,
+      "rating": 2.11369,
+      "rating_count": 1680,
+      "source": "apple",
+      "source_item_id": "1476359069",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T07:03:35Z",
+      "rank": 96,
+      "rating": 4.57594,
+      "rating_count": 1352507,
+      "source": "apple",
+      "source_item_id": "1478237405",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-16T01:24:06Z",
+      "rank": 93,
+      "rating": 4.32773,
+      "rating_count": 15513,
+      "source": "apple",
+      "source_item_id": "1495930546",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T06:09:54Z",
+      "rank": 60,
+      "rating": 4.35034,
+      "rating_count": 130540,
+      "source": "apple",
+      "source_item_id": "1500855883",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T02:56:41Z",
+      "rank": 26,
+      "rating": 4.61041,
+      "rating_count": 207137,
+      "source": "apple",
+      "source_item_id": "1523009390",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T03:41:59Z",
+      "rank": 66,
+      "rating": 4.51043,
+      "rating_count": 147416,
+      "source": "apple",
+      "source_item_id": "1527218749",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T01:06:46Z",
+      "rank": 35,
+      "rating": 4.64524,
+      "rating_count": 151168,
+      "source": "apple",
+      "source_item_id": "1552990335",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-05T21:30:42Z",
+      "rank": 34,
+      "rating": 4.46553,
+      "rating_count": 78596,
+      "source": "apple",
+      "source_item_id": "1562641276",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T02:43:28Z",
+      "rank": 82,
+      "rating": 4.56799,
+      "rating_count": 132436,
+      "source": "apple",
+      "source_item_id": "1563102530",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-06T22:01:00Z",
+      "rank": 31,
+      "rating": 4.21635,
+      "rating_count": 198497,
+      "source": "apple",
+      "source_item_id": "1565489157",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2025-10-15T12:29:53Z",
+      "rank": 80,
+      "rating": 2.54074,
+      "rating_count": 135,
+      "source": "apple",
+      "source_item_id": "1567180005",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-13T02:37:39Z",
+      "rank": 78,
+      "rating": 3.69909,
+      "rating_count": 13808,
+      "source": "apple",
+      "source_item_id": "1612229796",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T05:33:00Z",
+      "rank": 43,
+      "rating": 4.20173,
+      "rating_count": 136036,
+      "source": "apple",
+      "source_item_id": "1613682287",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-03T06:27:29Z",
+      "rank": 8,
+      "rating": 1.72222,
+      "rating_count": 54,
+      "source": "apple",
+      "source_item_id": "1630058362",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-28T01:36:57Z",
+      "rank": 16,
+      "rating": 4.60551,
+      "rating_count": 43786,
+      "source": "apple",
+      "source_item_id": "1636235979",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T16:25:45Z",
+      "rank": 62,
+      "rating": 4.21175,
+      "rating_count": 196686,
+      "source": "apple",
+      "source_item_id": "1641486558",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-08-25T06:52:00Z",
+      "rank": 42,
+      "rating": 4.52388,
+      "rating_count": 244113,
+      "source": "apple",
+      "source_item_id": "1667214457",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T03:47:38Z",
+      "rank": 4,
+      "rating": 4.52474,
+      "rating_count": 97285,
+      "source": "apple",
+      "source_item_id": "1672881483",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-09T00:12:13Z",
+      "rank": 69,
+      "rating": 4.32039,
+      "rating_count": 1156713,
+      "source": "apple",
+      "source_item_id": "284815942",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-09T01:12:37Z",
+      "rank": 56,
+      "rating": 4.60053,
+      "rating_count": 328704,
+      "source": "apple",
+      "source_item_id": "290033990",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-23T17:59:53Z",
+      "rank": 65,
+      "rating": 4.57462,
+      "rating_count": 5162745,
+      "source": "apple",
+      "source_item_id": "324684580",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T20:53:15Z",
+      "rank": 45,
+      "rating": 4.32703,
+      "rating_count": 4661571,
+      "source": "apple",
+      "source_item_id": "333903271",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T15:10:58Z",
+      "rank": 54,
+      "rating": 4.66736,
+      "rating_count": 1362680,
+      "source": "apple",
+      "source_item_id": "363590051",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-27T23:01:12Z",
+      "rank": 61,
+      "rating": 2.02706,
+      "rating_count": 6503,
+      "source": "apple",
+      "source_item_id": "364504659",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-26T22:48:22Z",
+      "rank": 89,
+      "rating": 4.56097,
+      "rating_count": 718430,
+      "source": "apple",
+      "source_item_id": "374254473",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T18:55:05Z",
+      "rank": 88,
+      "rating": 4.67342,
+      "rating_count": 170528,
+      "source": "apple",
+      "source_item_id": "388497605",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T14:29:10Z",
+      "rank": 73,
+      "rating": 4.54344,
+      "rating_count": 4211356,
+      "source": "apple",
+      "source_item_id": "389801252",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T00:36:27Z",
+      "rank": 33,
+      "rating": 4.57083,
+      "rating_count": 205348,
+      "source": "apple",
+      "source_item_id": "404529222",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-19T06:04:40Z",
+      "rank": 27,
+      "rating": 4.46664,
+      "rating_count": 181250,
+      "source": "apple",
+      "source_item_id": "413618155",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-21T00:54:52Z",
+      "rank": 83,
+      "rating": 4.58846,
+      "rating_count": 5198046,
+      "source": "apple",
+      "source_item_id": "419267350",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T19:58:27Z",
+      "rank": 40,
+      "rating": 4.42455,
+      "rating_count": 322216,
+      "source": "apple",
+      "source_item_id": "422689480",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-27T04:06:44Z",
+      "rank": 44,
+      "rating": 4.49906,
+      "rating_count": 1400316,
+      "source": "apple",
+      "source_item_id": "460989014",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-27T04:11:52Z",
+      "rank": 15,
+      "rating": 4.60446,
+      "rating_count": 692921,
+      "source": "apple",
+      "source_item_id": "504542019",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T21:00:53Z",
+      "rank": 95,
+      "rating": 4.58531,
+      "rating_count": 1168521,
+      "source": "apple",
+      "source_item_id": "507874739",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-20T13:30:50Z",
+      "rank": 77,
+      "rating": 4.65937,
+      "rating_count": 328183,
+      "source": "apple",
+      "source_item_id": "532097000",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-03T18:36:06Z",
+      "rank": 53,
+      "rating": 4.43416,
+      "rating_count": 557628,
+      "source": "apple",
+      "source_item_id": "535886823",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T10:09:44Z",
+      "rank": 86,
+      "rating": 4.43488,
+      "rating_count": 207987,
+      "source": "apple",
+      "source_item_id": "541164041",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T16:11:05Z",
+      "rank": 100,
+      "rating": 4.64009,
+      "rating_count": 1840613,
+      "source": "apple",
+      "source_item_id": "545519333",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-28T00:26:23Z",
+      "rank": 63,
+      "rating": 2.4697,
+      "rating_count": 5793,
+      "source": "apple",
+      "source_item_id": "551942662",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T16:59:22Z",
+      "rank": 28,
+      "rating": 4.53932,
+      "rating_count": 776535,
+      "source": "apple",
+      "source_item_id": "570060128",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-06T19:29:48Z",
+      "rank": 71,
+      "rating": 4.52102,
+      "rating_count": 1791393,
+      "source": "apple",
+      "source_item_id": "585027354",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T15:05:03Z",
+      "rank": 17,
+      "rating": 4.3476,
+      "rating_count": 355653,
+      "source": "apple",
+      "source_item_id": "6446901002",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T14:01:11Z",
+      "rank": 57,
+      "rating": 4.79833,
+      "rating_count": 1016284,
+      "source": "apple",
+      "source_item_id": "6447160980",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T02:28:18Z",
+      "rank": 6,
+      "rating": 4.88091,
+      "rating_count": 159235,
+      "source": "apple",
+      "source_item_id": "6448176203",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-03T18:55:49Z",
+      "rank": 3,
+      "rating": 4.64818,
+      "rating_count": 2754166,
+      "source": "apple",
+      "source_item_id": "6448311069",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T01:50:10Z",
+      "rank": 20,
+      "rating": 4.14125,
+      "rating_count": 21282,
+      "source": "apple",
+      "source_item_id": "6451037644",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-07-22T04:05:32Z",
+      "rank": 39,
+      "rating": 1.8666,
+      "rating_count": 5105,
+      "source": "apple",
+      "source_item_id": "6466987025",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T16:01:13Z",
+      "rank": 5,
+      "rating": 4.8368,
+      "rating_count": 25650,
+      "source": "apple",
+      "source_item_id": "6471519217",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T09:22:07Z",
+      "rank": 22,
+      "rating": 4.5526,
+      "rating_count": 46619,
+      "source": "apple",
+      "source_item_id": "6473753684",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T10:30:30Z",
+      "rank": 7,
+      "rating": 4.57095,
+      "rating_count": 980444,
+      "source": "apple",
+      "source_item_id": "6477489729",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-06T02:39:47Z",
+      "rank": 58,
+      "rating": 4.21504,
+      "rating_count": 56347,
+      "source": "apple",
+      "source_item_id": "6504849169",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-09T00:56:30Z",
+      "rank": 2,
+      "rating": 4.58812,
+      "rating_count": 21048,
+      "source": "apple",
+      "source_item_id": "6587576438",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T11:38:28Z",
+      "rank": 30,
+      "rating": 4.52684,
+      "rating_count": 208139,
+      "source": "apple",
+      "source_item_id": "662011115",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-09-29T05:05:20Z",
+      "rank": 52,
+      "rating": 4.80138,
+      "rating_count": 268997,
+      "source": "apple",
+      "source_item_id": "6667104573",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T03:29:35Z",
+      "rank": 32,
+      "rating": 4.70221,
+      "rating_count": 34525,
+      "source": "apple",
+      "source_item_id": "6670430706",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T06:00:21Z",
+      "rank": 99,
+      "rating": 4.56437,
+      "rating_count": 5587078,
+      "source": "apple",
+      "source_item_id": "667861049",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T10:04:20Z",
+      "rank": 51,
+      "rating": 4.35074,
+      "rating_count": 7464,
+      "source": "apple",
+      "source_item_id": "6723876042",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T07:15:52Z",
+      "rank": 67,
+      "rating": 3.95383,
+      "rating_count": 13124,
+      "source": "apple",
+      "source_item_id": "6738757643",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T01:40:23Z",
+      "rank": 14,
+      "rating": 4.58795,
+      "rating_count": 67587,
+      "source": "apple",
+      "source_item_id": "6739188587",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T07:53:12Z",
+      "rank": 24,
+      "rating": 4.59872,
+      "rating_count": 14987,
+      "source": "apple",
+      "source_item_id": "6748977935",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-09T01:19:47Z",
+      "rank": 92,
+      "rating": 3.92899,
+      "rating_count": 4267,
+      "source": "apple",
+      "source_item_id": "6756568932",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-07T18:19:38Z",
+      "rank": 1,
+      "rating": 4.61753,
+      "rating_count": 48205,
+      "source": "apple",
+      "source_item_id": "6760173601",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-21T13:47:25Z",
+      "rank": 11,
+      "rating": 4.51232,
+      "rating_count": 1218,
+      "source": "apple",
+      "source_item_id": "6770345898",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-20T15:56:20Z",
+      "rank": 87,
+      "rating": 5.0,
+      "rating_count": 3,
+      "source": "apple",
+      "source_item_id": "6812285724",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-08T23:29:22Z",
+      "rank": 25,
+      "rating": 4.88,
+      "rating_count": 50,
+      "source": "apple",
+      "source_item_id": "6813769408",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-06T00:40:10Z",
+      "rank": 72,
+      "rating": 4.45015,
+      "rating_count": 48382,
+      "source": "apple",
+      "source_item_id": "681752345",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T03:17:23Z",
+      "rank": 12,
+      "rating": 4.12903,
+      "rating_count": 31,
+      "source": "apple",
+      "source_item_id": "6819133786",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-02T01:55:34Z",
+      "rank": 97,
+      "rating": 2.14706,
+      "rating_count": 34,
+      "source": "apple",
+      "source_item_id": "6821308186",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-05T19:31:42Z",
+      "rank": 21,
+      "rating": 4.31135,
+      "rating_count": 8929,
+      "source": "apple",
+      "source_item_id": "732775964",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-21T01:05:40Z",
+      "rank": 59,
+      "rating": 4.41892,
+      "rating_count": 280745,
+      "source": "apple",
+      "source_item_id": "814928018",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T00:25:30Z",
+      "rank": 19,
+      "rating": 4.20668,
+      "rating_count": 401565,
+      "source": "apple",
+      "source_item_id": "830340223",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T05:57:33Z",
+      "rank": 90,
+      "rating": 4.38515,
+      "rating_count": 422998,
+      "source": "apple",
+      "source_item_id": "878577184",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-10-28T17:52:41Z",
+      "rank": 10,
+      "rating": 4.63668,
+      "rating_count": 1473833,
+      "source": "apple",
+      "source_item_id": "882477693",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-04T01:45:53Z",
+      "rank": 47,
+      "rating": 4.71727,
+      "rating_count": 567384,
+      "source": "apple",
+      "source_item_id": "897446215",
+      "votes_count": null
+    },
+    {
+      "comments_count": null,
+      "published_at": "2026-11-05T18:46:52Z",
+      "rank": 94,
+      "rating": 4.45347,
+      "rating_count": 205046,
+      "source": "apple",
+      "source_item_id": "962194608",
+      "votes_count": null
+    },
+    {
+      "comments_count": 7,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1241511",
+      "votes_count": 9
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1279086",
+      "votes_count": 76
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1291188",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 17,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1293729",
+      "votes_count": 118
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1295190",
+      "votes_count": 8
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1296967",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 31,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1298958",
+      "votes_count": 194
+    },
+    {
+      "comments_count": 4,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1300384",
+      "votes_count": 11
+    },
+    {
+      "comments_count": 9,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1300789",
+      "votes_count": 108
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1301259",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1301556",
+      "votes_count": 87
+    },
+    {
+      "comments_count": 6,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1301605",
+      "votes_count": 82
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1301987",
+      "votes_count": 181
+    },
+    {
+      "comments_count": 6,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1302640",
+      "votes_count": 89
+    },
+    {
+      "comments_count": 5,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1302760",
+      "votes_count": 133
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1303381",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 8,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1304829",
+      "votes_count": 98
+    },
+    {
+      "comments_count": 10,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1304967",
+      "votes_count": 86
+    },
+    {
+      "comments_count": 17,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1305013",
+      "votes_count": 114
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1305658",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1305748",
+      "votes_count": 12
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1305895",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1306206",
+      "votes_count": 80
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1306424",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1306739",
+      "votes_count": 163
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1306771",
+      "votes_count": 8
+    },
+    {
+      "comments_count": 0,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1306816",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307123",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307313",
+      "votes_count": 6
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307548",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307726",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307738",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 25,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307776",
+      "votes_count": 98
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307793",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307870",
+      "votes_count": 75
+    },
+    {
+      "comments_count": 8,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1307984",
+      "votes_count": 88
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308124",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308134",
+      "votes_count": 6
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308187",
+      "votes_count": 7
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308194",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308197",
+      "votes_count": 5
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308199",
+      "votes_count": 5
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308250",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308306",
+      "votes_count": 6
+    },
+    {
+      "comments_count": 3,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308352",
+      "votes_count": 6
+    },
+    {
+      "comments_count": 2,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308401",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308450",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308459",
+      "votes_count": 3
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308526",
+      "votes_count": 4
+    },
+    {
+      "comments_count": 1,
+      "published_at": "2026-11-08T08:01:00Z",
+      "rank": null,
+      "rating": null,
+      "rating_count": null,
+      "source": "product_hunt",
+      "source_item_id": "1308547",
+      "votes_count": 4
+    }
+  ],
+  "run_id": "ef79d688-89d4-4513-9172-7ebddd2baa02",
+  "schema_version": 1,
+  "source_results": [
+    {
+      "error_code": null,
+      "item_count": 100,
+      "source": "apple",
+      "status": "success"
+    },
+    {
+      "error_code": null,
+      "item_count": 50,
+      "source": "product_hunt",
+      "status": "success"
+    }
+  ]
+}
