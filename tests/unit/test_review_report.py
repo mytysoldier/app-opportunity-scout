@@ -116,3 +116,33 @@ def test_cli_rejects_oversized_input(tmp_path: Path, capsys: pytest.CaptureFixtu
 
     assert not captured.out
     assert "input size limit exceeded" in captured.err
+
+
+def test_cli_rejects_duplicate_json_keys(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "duplicate.json"
+    payload = json.dumps(seed(row()), ensure_ascii=False).replace(
+        '"primary": true', '"primary": false, "primary": true'
+    )
+    path.write_text(payload, encoding="utf-8")
+
+    assert main([str(path)]) == 2
+    captured = capsys.readouterr()
+
+    assert not captured.out
+    assert captured.err == "review_report: duplicate JSON object key\n"
+
+
+def test_cli_rejects_huge_integer_without_traceback(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "integer.json"
+    payload = json.dumps(seed(row())).replace('"rating": 5', '"rating": ' + "9" * 4301)
+    path.write_text(payload, encoding="utf-8")
+
+    assert main([str(path)]) == 2
+    captured = capsys.readouterr()
+
+    assert not captured.out
+    assert captured.err == "review_report: cannot read valid JSON input\n"

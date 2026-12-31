@@ -170,6 +170,15 @@ def build_report(data: Any) -> dict[str, Any]:
     }
 
 
+def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject contradictory or ambiguous JSON keys rather than silently overwrite."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        require(key not in result, "duplicate JSON object key")
+        result[key] = value
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="already anonymized review seed JSON")
@@ -178,12 +187,12 @@ def main(argv: list[str] | None = None) -> int:
         with args.input.open("rb") as stream:
             payload = stream.read(MAX_BYTES + 1)
         require(len(payload) <= MAX_BYTES, "input size limit exceeded")
-        report = build_report(json.loads(payload))
-    except (OSError, UnicodeError, json.JSONDecodeError, RecursionError):
-        print("review_report: cannot read valid JSON input", file=sys.stderr)
-        return 2
+        report = build_report(json.loads(payload, object_pairs_hook=unique_json_object))
     except InvalidInput as error:
         print(f"review_report: {error}", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, RecursionError):
+        print("review_report: cannot read valid JSON input", file=sys.stderr)
         return 2
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
