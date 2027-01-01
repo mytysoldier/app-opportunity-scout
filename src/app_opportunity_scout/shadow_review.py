@@ -13,6 +13,7 @@ import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 from urllib.error import URLError
@@ -256,7 +257,7 @@ def request_once(
                 texts.append(part["text"])
         require(len(texts) == 1, "expected one classification result")
         return json.loads(texts[0], object_pairs_hook=unique_json_object), tokens, cost
-    except (URLError, OSError, UnicodeError, json.JSONDecodeError, RecursionError):
+    except (URLError, HTTPException, OSError, UnicodeError, json.JSONDecodeError, RecursionError):
         raise InvalidInput("classification request or result failed") from None
 
 

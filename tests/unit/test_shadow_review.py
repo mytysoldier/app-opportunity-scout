@@ -5,11 +5,12 @@ import time
 import urllib.request
 from decimal import Decimal
 from email.message import Message
+from http.client import BadStatusLine, IncompleteRead
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 from urllib.response import addinfourl
 
 import pytest
@@ -304,3 +305,27 @@ def test_real_urllib_redirect_handler_rejects_redirect_without_network() -> None
         shadow.request_once(opener, "mock-only", request, upper, estimate)
 
     assert calls == [shadow.ENDPOINT]
+
+
+@pytest.mark.parametrize(
+    "error", [BadStatusLine("private status"), IncompleteRead(b"private body")]
+)
+def test_protocol_error_is_sanitized(error: Exception) -> None:
+    request = shadow.build_request(rows())
+    upper, estimate = shadow.estimate_request(request)
+    opener = Mock()
+    if isinstance(error, BadStatusLine):
+        opener.open.side_effect = error
+    else:
+        response = Mock()
+        response.status = 200
+        response.read.side_effect = error
+        context = MagicMock()
+        context.__enter__.return_value = response
+        opener.open.return_value = context
+
+    with pytest.raises(InvalidInput, match="^classification request or result failed$") as raised:
+        shadow.request_once(opener, "mock-only", request, upper, estimate)
+
+    assert "private" not in str(raised.value)
+    opener.open.assert_called_once()
