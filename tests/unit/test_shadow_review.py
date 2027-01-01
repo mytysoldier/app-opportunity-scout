@@ -1,10 +1,17 @@
 import json
+import signal
+import ssl
+import time
+import urllib.request
 from decimal import Decimal
+from email.message import Message
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
+from urllib.response import addinfourl
 
-import httpx
 import pytest
 
 from app_opportunity_scout import shadow_review as shadow
@@ -48,7 +55,7 @@ def test_dry_run_never_accesses_key_or_network(
 
     args = files(tmp_path)
     monkeypatch.setattr(shadow, "os", SimpleNamespace(environ=SimpleNamespace(get=forbidden)))
-    monkeypatch.setattr(shadow, "httpx", SimpleNamespace(Client=forbidden))
+    monkeypatch.setattr(shadow, "build_managed_opener", forbidden)
 
     assert shadow.main(args) == 0
     out = capsys.readouterr().out
@@ -57,9 +64,13 @@ def test_dry_run_never_accesses_key_or_network(
 
 
 @pytest.mark.parametrize("extra", [["--execute"], ["--execute", "--anonymized"],
-                                  ["--execute", "--anonymized", "--max-usd", "0.0001"],
-                                  ["--execute", "--anonymized", "--max-usd", "0.16"],
-                                  ["--execute", "--anonymized", "--max-usd", "NaN"]])
+                                  ["--execute", "--anonymized", "--max-usd", "0.15"],
+                                  ["--execute", "--anonymized", "--max-usd", "0.0001",
+                                   "--managed-network"],
+                                  ["--execute", "--anonymized", "--max-usd", "0.16",
+                                   "--managed-network"],
+                                  ["--execute", "--anonymized", "--max-usd", "NaN",
+                                   "--managed-network"]])
 def test_live_gate_rejects_before_key_lookup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extra: list[str]
 ) -> None:
@@ -112,26 +123,42 @@ def test_comparison_reports_ids_and_field_names_only() -> None:
     assert report["disagreements"] == [{"id": "r001", "fields": ["request"]}]
 
 
+class FakeResponse(BytesIO):
+    def __init__(self, status: int, payload: bytes) -> None:
+        super().__init__(payload)
+        self.status = status
+
+
+def fake_response(**kwargs: Any) -> FakeResponse:
+    return FakeResponse(200, json.dumps(fixture_response(**kwargs)).encode())
+
+
 def test_one_mock_request_has_no_reference_or_tools() -> None:
     request = shadow.build_request(rows())
     upper, estimate = shadow.estimate_request(request)
-    calls: list[httpx.Request] = []
+    calls: list[urllib.request.Request] = []
 
-    def handler(req: httpx.Request) -> httpx.Response:
+    def handler(req: urllib.request.Request, timeout: int) -> FakeResponse:
         calls.append(req)
-        payload = json.loads(req.content)
-        assert str(req.url) == shadow.ENDPOINT
-        assert req.method == "POST"
+        assert timeout == shadow.SOCKET_TIMEOUT
+        assert isinstance(req.data, bytes)
+        payload = json.loads(req.data)
+        assert req.full_url == shadow.ENDPOINT
+        assert req.get_method() == "POST"
+        assert req.get_header("Authorization") == "Bearer mock-placeholder"
         assert payload["store"] is False
         assert payload["max_output_tokens"] == shadow.MAX_OUTPUT_TOKENS
         assert payload["text"]["format"]["strict"] is True
         assert "tools" not in payload
         assert json.loads(payload["input"][1]["content"]) == rows()
         assert len(payload["input"]) == 2
-        return httpx.Response(200, json=fixture_response())
+        return fake_response()
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        result, usage, cost = shadow.request_once(client, "mock-only", request, upper, estimate)
+    opener = Mock()
+    opener.open.side_effect = handler
+    result, usage, cost = shadow.request_once(
+        opener, "mock-placeholder", request, upper, estimate
+    )
 
     assert len(calls) == 1
     assert shadow.validate_predictions(result, {"r001"})["r001"]["complaint"] is True
@@ -143,18 +170,13 @@ def test_one_mock_request_has_no_reference_or_tools() -> None:
 def test_http_failure_no_redirect_retry_or_error_content(status: int) -> None:
     request = shadow.build_request(rows())
     upper, estimate = shadow.estimate_request(request)
-    calls: list[httpx.URL] = []
+    opener = Mock()
+    opener.open.return_value = FakeResponse(status, b"private response")
 
-    def handler(req: httpx.Request) -> httpx.Response:
-        calls.append(req.url)
-        return httpx.Response(
-            status, text="private response", headers={"Location": "https://x.test"}
-        )
+    with pytest.raises(InvalidInput, match="classification request unsuccessful"):
+        shadow.request_once(opener, "mock-only", request, upper, estimate)
 
-    with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client:
-        with pytest.raises(InvalidInput, match="classification request unsuccessful"):
-            shadow.request_once(client, "mock-only", request, upper, estimate)
-    assert len(calls) == 1
+    opener.open.assert_called_once()
 
 
 @pytest.mark.parametrize("response", [
@@ -167,9 +189,118 @@ def test_http_failure_no_redirect_retry_or_error_content(status: int) -> None:
 def test_failed_or_overlimit_response_is_rejected(response: dict[str, Any]) -> None:
     request = shadow.build_request(rows())
     upper, estimate = shadow.estimate_request(request)
+    opener = Mock()
+    opener.open.return_value = FakeResponse(200, json.dumps(response).encode())
 
-    with httpx.Client(transport=httpx.MockTransport(
-        lambda _: httpx.Response(200, json=response)
-    )) as client:
-        with pytest.raises(InvalidInput):
-            shadow.request_once(client, "mock-only", request, upper, estimate)
+    with pytest.raises(InvalidInput):
+        shadow.request_once(opener, "mock-only", request, upper, estimate)
+
+
+def test_explicit_managed_proxy_and_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    proxy = "http://managed-proxy.example:8080"
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {"https": proxy})
+    monkeypatch.setattr(urllib.request, "proxy_bypass", lambda _: False)
+
+    opener = shadow.build_managed_opener(proxy)
+
+    handlers = getattr(opener, "handlers")
+    assert any(isinstance(handler, shadow.NoRedirect) for handler in handlers)
+    proxy_handler = next(h for h in handlers if isinstance(h, urllib.request.ProxyHandler))
+    assert getattr(proxy_handler, "proxies") == {"https": proxy}
+    https_handler = next(h for h in handlers if isinstance(h, urllib.request.HTTPSHandler))
+    context = getattr(https_handler, "_context")
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname is True
+
+
+@pytest.mark.parametrize("proxies, trusted, bypass", [
+    ({"https": "http://other.example:8080"}, None, False),
+    ({"https": "http://other.example:8080"}, "http://managed.example:8080", False),
+    ({"https": "http://managed.example:8080"}, "http://managed.example:8080", True),
+    ({"https": "http://user:secret@managed.example:8080"},
+     "http://user:secret@managed.example:8080", False),
+    ({"all": "socks5://other.example:8080"}, None, False),
+    ({}, "http://managed.example:8080", False),
+])
+def test_unknown_or_bypassed_proxy_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, proxies: dict[str, str], trusted: str | None, bypass: bool
+) -> None:
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: proxies)
+    monkeypatch.setattr(urllib.request, "proxy_bypass", lambda _: bypass)
+
+    with pytest.raises(InvalidInput):
+        shadow.build_managed_opener(trusted)
+
+
+def test_attested_transparent_managed_egress(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(urllib.request, "getproxies", lambda: {})
+
+    opener = shadow.build_managed_opener(None)
+
+    assert not any(isinstance(h, urllib.request.ProxyHandler) for h in getattr(opener, "handlers"))
+    assert any(isinstance(h, shadow.NoRedirect) for h in getattr(opener, "handlers"))
+
+
+def test_total_request_deadline_interrupts_slow_response() -> None:
+    previous = signal.getsignal(signal.SIGALRM)
+
+    with pytest.raises(InvalidInput, match="total deadline"):
+        with shadow.total_deadline(0.02):
+            time.sleep(1)
+
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+
+
+def test_managed_execution_uses_only_explicit_shadow_alias(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: list[str] = []
+
+    def get_key(name: str) -> str:
+        seen.append(name)
+        return "simulated-placeholder"
+
+    def handler(req: urllib.request.Request, timeout: int) -> FakeResponse:
+        assert req.get_header("Authorization") == "Bearer simulated-placeholder"
+        return fake_response()
+
+    opener = Mock()
+    opener.open.side_effect = handler
+    monkeypatch.setattr(shadow, "os", SimpleNamespace(environ=SimpleNamespace(get=get_key)))
+    monkeypatch.setattr(shadow, "build_managed_opener", lambda _: opener)
+    args = files(tmp_path)
+
+    assert shadow.main(args + [
+        "--execute", "--managed-network", "--anonymized", "--max-usd", "0.15",
+    ]) == 0
+
+    assert seen == [shadow.KEY_ENV]
+    out = capsys.readouterr().out
+    assert "simulated-placeholder" not in out
+    assert json.loads(out)["exact_agreement_count"] == 1
+    opener.open.assert_called_once()
+
+
+def test_real_urllib_redirect_handler_rejects_redirect_without_network() -> None:
+    calls: list[str] = []
+
+    class FakeHTTPSHandler(urllib.request.HTTPSHandler):
+        def https_open(self, req: urllib.request.Request) -> Any:
+            calls.append(req.full_url)
+            headers = Message()
+            headers["Location"] = "https://unapproved.example/test"
+            response = addinfourl(BytesIO(b"private"), headers, req.full_url, 302)
+            setattr(response, "msg", "Found")
+            return response
+
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), FakeHTTPSHandler(), shadow.NoRedirect()
+    )
+    request = shadow.build_request(rows())
+    upper, estimate = shadow.estimate_request(request)
+
+    with pytest.raises(InvalidInput, match="classification request or result failed"):
+        shadow.request_once(opener, "mock-only", request, upper, estimate)
+
+    assert calls == [shadow.ENDPOINT]

@@ -87,17 +87,26 @@ uv run python -m app_opportunity_scout.shadow_review input.json --reference refe
 ```
 
 既定はdry-runで、キー参照や通信なし。件数、見積上限のみを出力する。
-実際の呼び出しは承認済み専用環境で、残クレジット・モデルの現在料金・匿名化を確認し、
-専用秘密鍵が安全に注入されているときだけ以下を手動で実行する。
-従来のOPENAI_API_KEYは使わない。秘密鍵をコマンド・ファイル・GitHub・ログに記載しない。
+実際の呼び出しは、本人専用の承認済みクラウド分析環境で、残クレジット・モデルの現在料金・
+匿名化・専用ネットワーク制限を確認したときだけ手動で実行する。
+通常の週次環境・Mac・一般の開発環境では実行しない。
+OpenAI-hosted環境のネットワーク秘密情報は承認済みHTTPSホストへの通信でのみ置換される
+プレースホルダーとして扱う（[OpenAI Vaults](https://developers.openai.com/api/docs/guides/agents-api/tools/vaults)）。
+専用環境にすでに設定されたネットワーク秘密情報の変数名がOPENAI_API_KEYである場合、
+下記の手順で、そのプレースホルダーのみを実行プロセスの専用変数に別名設定する。
+コードは通常のOPENAI_API_KEYへフォールバックしない。実際の鍵を取得・表示・コピーしない。
+依存関係を先に準備し（uv sync --frozen）、実行時には同期しない。シェルのトレースは無効にする。
 
 ```sh
-uv run python -m app_opportunity_scout.shadow_review input.json --reference reference.json \
-  --execute --anonymized --max-usd 0.15
+set +x
+SCOUT_SHADOW_OPENAI_API_KEY="${OPENAI_API_KEY:?dedicated network secret unavailable}" \
+  uv run --frozen --no-sync python -m app_opportunity_scout.shadow_review input.json \
+    --reference reference.json --execute --managed-network --anonymized --max-usd 0.15
 ```
 
 SCOUT_SHADOW_OPENAI_API_KEY のみを参照。固定のOpenAI HTTPS宛先に最大1リクエスト、
-リトライ・リダイレクトなし、30秒の各通信タイムアウト、出力最大4000トークン、
+リトライ・リダイレクトなし、30秒の各通信タイムアウトとPOSIXの60秒の総期限、
+TLS証明書・ホスト名検証を有効にし、出力最大4000トークン、
 最大見積$0.15。通常料金（入力100万トークン$1、出力$5）での保守的な見積であり、
 実トークン数・最新料金・残クレジット・サービス側の絶対的な課金上限を保証するものではない。
 料金やモデル条件が変わった場合は実行せず見直す。
@@ -105,3 +114,41 @@ SCOUT_SHADOW_OPENAI_API_KEY のみを参照。固定のOpenAI HTTPS宛先に最�
 結果は一致数、項目別不一致数、不一致IDと項目、トークン利用量と通常料金換算のみ。
 不一致は人が確認し、分類の強制置換や製品判断に直結させない。
 AIの推測や誤分類の可能性があり、参照ラベル自身も絶対的な正解ではない。
+
+
+### 専用環境の通信経路の確認
+
+通常の環境変数にHTTPSプロキシが設定されていない場合でも、上記のコマンドは
+プラットフォームのネットワーク制限が有効な本人専用環境でのみ実行する。
+HTTPSプロキシが設定されている場合は、そのプロキシが環境管理者により承認済みの管理プロキシである
+ことを設定情報と照合し、同じURLを追加引数 --trusted-https-proxy に指定する。
+任意のプロキシへの切り替えは不可。許可されるのは認証情報なしの明示的なHTTP CONNECTプロキシのみ。
+一致しない設定、未確認のプロキシ、HTTPS宛先のプロキシ除外、またはHTTPS用の設定がなく
+ALLプロキシだけが設定されている場合は停止する。
+管理された証明書設定はPythonの既定TLS検証で使用する。CA検証を無効化しない。
+ネットワーク制限や既存の専用秘密情報を変更しない。
+
+設定情報を確認するときは実APIを呼ばず、プロキシのURL全体や値・鍵を出力せず、以下のように
+通信経路のメタデータだけを確認する。表示内容だけで管理プロキシと決めつけず、専用環境の
+承認済み構成と照合する。照合できない場合は実行しない。
+
+```sh
+python - <<'PY'
+import os
+from urllib.parse import urlsplit
+from urllib.request import getproxies, proxy_bypass
+
+proxy = getproxies()
+https = urlsplit(proxy.get("https", ""))
+print({
+    "https_proxy_scheme": https.scheme or None,
+    "https_proxy_host": https.hostname,
+    "https_proxy_port": https.port,
+    "proxy_has_auth": bool(https.username or https.password),
+    "all_proxy_configured": bool(proxy.get("all")),
+    "openai_proxy_bypass": proxy_bypass("api.openai.com"),
+    "ssl_cert_file_configured": bool(os.environ.get("SSL_CERT_FILE")),
+    "ssl_cert_dir_configured": bool(os.environ.get("SSL_CERT_DIR")),
+})
+PY
+```

@@ -6,12 +6,17 @@ import argparse
 import json
 import os
 import re
+import signal
+import ssl
 import sys
+import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
-
-import httpx
+from urllib.error import URLError
+from urllib.parse import urlsplit
 
 from app_opportunity_scout.review_report import InvalidInput, require, unique_json_object
 
@@ -22,6 +27,8 @@ MAX_ROWS = 30
 MAX_BYTES = 24 * 1024
 MAX_RESPONSE_BYTES = 128 * 1024
 MAX_OUTPUT_TOKENS = 4000
+SOCKET_TIMEOUT = 30
+TOTAL_TIMEOUT = 60
 MAX_COST = Decimal("0.15")
 # Conservative normal-price estimate (USD per token); operator must verify current pricing.
 INPUT_RATE = Decimal("0.000001")
@@ -141,20 +148,82 @@ def estimate_request(request: dict[str, Any]) -> tuple[int, Decimal]:
     return upper_input, upper_input * INPUT_RATE + MAX_OUTPUT_TOKENS * OUTPUT_RATE
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(
+        self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> None:
+        return None
+
+
+def build_managed_opener(trusted_proxy: str | None) -> urllib.request.OpenerDirector:
+    """Use only a separately verified managed proxy, or attested transparent egress."""
+    configured = urllib.request.getproxies()
+    proxy = configured.get("https")
+    if proxy:
+        require(trusted_proxy == proxy, "configured HTTPS proxy is not explicitly verified")
+        endpoint = urlsplit(proxy)
+        require(
+            endpoint.scheme == "http" and bool(endpoint.hostname)
+            and endpoint.port is not None
+            and endpoint.username is None and endpoint.password is None
+            and endpoint.path in ("", "/") and not endpoint.query and not endpoint.fragment,
+            "unsupported managed HTTPS proxy configuration",
+        )
+        require(
+            not urllib.request.proxy_bypass("api.openai.com"),
+            "managed proxy would be bypassed",
+        )
+        proxies = {"https": proxy}
+    else:
+        require(
+            trusted_proxy is None and not configured.get("all"),
+            "managed proxy configuration is unknown",
+        )
+        # This mode is allowed only in the explicitly attested isolated environment,
+        # where the platform enforces network egress even without an env proxy.
+        proxies = {}
+    context = ssl.create_default_context()
+    return urllib.request.build_opener(
+        urllib.request.ProxyHandler(proxies),
+        urllib.request.HTTPSHandler(context=context),
+        NoRedirect(),
+    )
+
+
+@contextmanager
+def total_deadline(seconds: float = TOTAL_TIMEOUT) -> Iterator[None]:
+    """Bound the one blocking request, including slowly streamed responses (POSIX CLI)."""
+    require(hasattr(signal, "setitimer"), "managed execution requires POSIX deadline support")
+    require(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), "another deadline is active")
+
+    def expire(signum: int, frame: Any) -> None:
+        raise InvalidInput("classification total deadline exceeded")
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
 def request_once(
-    client: httpx.Client, key: str, request: dict[str, Any], upper_input: int, budget: Decimal
+    opener: urllib.request.OpenerDirector, key: str, request: dict[str, Any],
+    upper_input: int, budget: Decimal
 ) -> tuple[Any, dict[str, int], Decimal]:
     """One request, no redirects or retries; don't reveal API error bodies."""
     try:
-        with client.stream(
-            "POST", ENDPOINT, headers={"Authorization": f"Bearer {key}"},
-            json=request, follow_redirects=False,
-        ) as response:
-            require(response.status_code == 200, "classification request unsuccessful")
-            raw = bytearray()
-            for chunk in response.iter_bytes(chunk_size=4096):
-                raw.extend(chunk)
-                require(len(raw) <= MAX_RESPONSE_BYTES, "classification response too large")
+        req = urllib.request.Request(
+            ENDPOINT,
+            data=json.dumps(request, ensure_ascii=False).encode("utf-8"),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with total_deadline(), opener.open(req, timeout=SOCKET_TIMEOUT) as response:
+            require(response.status == 200, "classification request unsuccessful")
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            require(len(raw) <= MAX_RESPONSE_BYTES, "classification response too large")
         data = json.loads(raw, object_pairs_hook=unique_json_object)
         require(isinstance(data, dict) and data.get("status") == "completed", "incomplete result")
         usage = data.get("usage")
@@ -187,7 +256,7 @@ def request_once(
                 texts.append(part["text"])
         require(len(texts) == 1, "expected one classification result")
         return json.loads(texts[0], object_pairs_hook=unique_json_object), tokens, cost
-    except (httpx.HTTPError, UnicodeError, json.JSONDecodeError, RecursionError):
+    except (URLError, OSError, UnicodeError, json.JSONDecodeError, RecursionError):
         raise InvalidInput("classification request or result failed") from None
 
 
@@ -220,6 +289,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--execute", action="store_true", help="opt in to exactly one API request")
     parser.add_argument("--anonymized", action="store_true", help="confirm human anonymity review")
     parser.add_argument("--max-usd", help="explicit estimated USD bound for this execution")
+    parser.add_argument(
+        "--managed-network", action="store_true", help="attest the dedicated managed environment"
+    )
+    parser.add_argument("--trusted-https-proxy", help="verified managed proxy URL, if configured")
     args = parser.parse_args(argv)
     try:
         rows = validate_rows(read_json(args.input))
@@ -237,14 +310,12 @@ def main(argv: list[str] | None = None) -> int:
             require(args.max_usd is not None, "explicit estimated budget required")
             budget = Decimal(args.max_usd)
             require(budget.is_finite() and estimate <= budget <= MAX_COST, "budget outside bounds")
+            require(args.managed_network, "dedicated managed environment confirmation required")
+            opener = build_managed_opener(args.trusted_https_proxy)
             key = os.environ.get(KEY_ENV)
             require(bool(key), "dedicated shadow key unavailable")
             assert key is not None
-            with httpx.Client(
-                timeout=httpx.Timeout(30), trust_env=False, follow_redirects=False,
-                transport=httpx.HTTPTransport(retries=0, trust_env=False),
-            ) as client:
-                raw, usage, cost = request_once(client, key, request, upper_input, budget)
+            raw, usage, cost = request_once(opener, key, request, upper_input, budget)
             predictions = validate_predictions(raw, ids)
             result.update(
                 mode="shadow_comparison_only", usage=usage, normal_price_estimate_usd=str(cost),
